@@ -38,10 +38,10 @@ export function SuggestionsList({
   return (
     <ul
       id="suggestions-list"
-      className="z-[100] border-x border-b rounded-b-lg rounded-t-none max-h-60 overflow-auto"
+      className="z-[100] mt-1.5 border rounded-2xl max-h-72 overflow-auto p-1.5"
       style={{
         ...style,
-        backgroundColor: 'hsl(var(--card) / 0.85)',
+        backgroundColor: 'hsl(var(--popover))',
         borderColor: 'var(--border-accent)',
         boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3), -4px 0 15px -3px rgba(0, 0, 0, 0.2), 4px 0 15px -3px rgba(0, 0, 0, 0.2)',
       }}
@@ -86,6 +86,8 @@ const MARKET_BADGE_CONFIG = {
   US: { labels: { zh: '美股', en: 'US' }, className: 'border-cyan/25 bg-cyan/10 text-cyan' },
   JP: { labels: { zh: '日股', en: 'JP' }, className: 'border-indigo-500/25 bg-indigo-500/10 text-indigo-500' },
   KR: { labels: { zh: '韩股', en: 'KR' }, className: 'border-rose-500/25 bg-rose-500/10 text-rose-500' },
+  ID: { labels: { zh: '印尼', en: 'IDX' }, className: 'border-teal-500/25 bg-teal-500/10 text-teal-500' },
+  CRYPTO: { labels: { zh: '加密', en: 'Crypto' }, className: 'border-amber-500/25 bg-amber-500/10 text-amber-500' },
   INDEX: { labels: { zh: '指数', en: 'Index' }, className: 'border-purple/25 bg-purple/10 text-purple' },
   ETF: { labels: { zh: 'ETF', en: 'ETF' }, className: 'border-warning/25 bg-warning/10 text-warning' },
   BSE: { labels: { zh: '北交所', en: 'BSE' }, className: 'border-orange-500/25 bg-orange-500/10 text-orange-500' },

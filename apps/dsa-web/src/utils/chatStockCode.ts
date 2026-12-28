@@ -64,6 +64,8 @@ export function extractStockCodesFromMessage(
   const patterns = [
     /\b(\d{6}\.(?:CSI|SH|SZ))\b/gi,
     /\b(CSI\d{6})\b/gi,
+    /\b([A-Z0-9]{2,15}-USDT?)\b/g,
+    /\b([A-Z0-9]{4,7}\.JK)\b/g,
     /\b(30\d{4}\.SZ)\b/gi,
     /\b(68\d{4}\.SH)\b/gi,
     /\b(00\d{4}\.SZ)\b/gi,

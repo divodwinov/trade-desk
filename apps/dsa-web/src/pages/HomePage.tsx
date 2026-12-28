@@ -15,6 +15,8 @@ import { agentApi, type SkillInfo } from '../api/agent';
 import { systemConfigApi } from '../api/systemConfig';
 import { ApiErrorAlert, Button, Drawer, EmptyState, InlineAlert } from '../components/common';
 import { DashboardStateBlock } from '../components/dashboard';
+import { HomeHero, type HomeView } from '../components/home/HomeHero';
+import { SignalBoard } from '../components/home/SignalBoard';
 import { StockAutocomplete } from '../components/StockAutocomplete';
 import { StockHistoryTrendDrawer } from '../components/history';
 import { ReportMarkdownDrawer } from '../components/report/ReportMarkdownDrawer';
@@ -33,6 +35,7 @@ import {
 import { isWatchlistRowPendingAnalysis } from '../components/watchlist/watchlistRowState';
 import { useDashboardLifecycle, useHomeDashboardState } from '../hooks';
 import { localizeStockPoolDuplicateError, localizeStockPoolInputError } from '../stores/stockPoolStore';
+import { useBoardQuotes } from '../hooks/useBoardQuotes';
 import { useWatchlist } from '../hooks/useWatchlist';
 import { useUiLanguage } from '../contexts/UiLanguageContext';
 import { localizeSkill } from '../locales/strategyText';
@@ -52,6 +55,7 @@ import type {
 import type { RunFlowSnapshotSource } from '../types/runFlow';
 import { getTodayInShanghai, shiftDateKey } from '../utils/format';
 import { useStockIndex } from '../hooks/useStockIndex';
+import { resolveLocalAsset } from '../utils/localAssets';
 import { resolveRegisteredIndexCanonical, toAssetAwareCodeKey, type AssetAwareAssetType } from '../utils/stockCode';
 
 type MarketReviewNotice = {
@@ -77,6 +81,7 @@ const BATCH_ANALYSIS_CHUNK_SIZE = 50;
 const TODAY_ANALYSIS_PAGE_SIZE = 100;
 const WATCHLIST_HISTORY_LOOKUP_CONCURRENCY = 4;
 const TASK_PANEL_COLLAPSED_STORAGE_KEY = 'dsa.home.taskPanelCollapsed';
+const HOME_VIEW_STORAGE_KEY = 'dsa.home.view';
 const SERVER_LOCAL_DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
 const FALLBACK_EXCHANGE_QUALIFIED_CODE_RE = /^(?:(?:sh|sz|csi)\.?\d{5,6}|\d{5,6}\.(?:sh|ss|sz|csi))$/i;
 const FALLBACK_INDEX_ONLY_CODE_RE = /^(?:(?:sh\.?000\d{3}|000\d{3}\.(?:sh|ss))|(?:sz\.?(?:399|980)\d{3}|(?:399|980)\d{3}\.sz)|(?:csi\.?\d{6}|\d{6}\.csi))$/i;
@@ -300,6 +305,9 @@ const HomePage: React.FC = () => {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [samplePreviewOpen, setSamplePreviewOpen] = useState(false);
+  const [homeView, setHomeView] = useState<HomeView>(() => (
+    window.localStorage.getItem(HOME_VIEW_STORAGE_KEY) === 'report' ? 'report' : 'board'
+  ));
   // issue #1661（OR-COR-278fd558）：手机上点行会关闭并卸载历史抽屉，日期必须
   // 寄存在本组件（不随抽屉卸载），重开抽屉才能回到所选日期。
   // issue #2789：空串 = 默认不按日期筛选（全量历史倒序），日期变为可选过滤器。
@@ -869,6 +877,7 @@ const HomePage: React.FC = () => {
     clearMarketReviewState();
     void selectHistoryItem(recordId);
     setSidebarOpen(false);
+    setHomeView('report');
   }, [cancelPendingDeepLink, clearMarketReviewState, selectHistoryItem]);
 
   const handleRefreshWatchlist = useCallback(async () => {
@@ -892,9 +901,12 @@ const HomePage: React.FC = () => {
     ) => {
       cancelPendingDeepLink();
       setSamplePreviewOpen(false);
+      // Only what was typed is resolved; codes from history, imports or a picked
+      // suggestion are already exact.
+      const typed = selectionSource === undefined ? resolveLocalAsset(stockCode ?? query) : null;
       void submitAnalysis({
-        stockCode,
-        stockName,
+        stockCode: typed?.canonicalCode ?? stockCode,
+        stockName: typed?.nameZh ?? stockName,
         originalQuery: originalQueryOverride ?? (query.trim() ? query : (stockCode ?? '')),
         selectionSource: selectionSource ?? 'manual',
         skills: analysisSkills ?? selectedAnalysisSkills,
@@ -993,6 +1005,7 @@ const HomePage: React.FC = () => {
       }
       setSamplePreviewOpen(false);
       clearMarketReviewState();
+      setHomeView('report');
       if (selectedReportIdRef.current === recordId) {
         cancelPendingReportSelection();
       } else {
@@ -1708,6 +1721,41 @@ const HomePage: React.FC = () => {
     [marketReviewEntry, stockBarItems],
   );
 
+  const boardItems = useMemo(
+    () => stockBarItems.filter((item) => item.stockCode !== 'MARKET' && item.reportType !== 'market_review'),
+    [stockBarItems],
+  );
+  const queuedCodes = useMemo(
+    () => watchlistRows.filter((row) => !row.latestItem && !row.isTodayStatusLoading).map((row) => row.code),
+    [watchlistRows],
+  );
+  const averageScore = useMemo(() => {
+    const scores = boardItems.flatMap((item) => (typeof item.sentimentScore === 'number' ? [item.sentimentScore] : []));
+    return scores.length > 0 ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null;
+  }, [boardItems]);
+  const boardAssets = useMemo(() => [
+    ...boardItems.map((item) => ({ code: item.stockCode, name: item.stockName || item.stockCode })),
+    ...queuedCodes.map((code) => ({ code, name: code })),
+  ], [boardItems, queuedCodes]);
+  const boardQuotes = useBoardQuotes(boardAssets.map((asset) => asset.code));
+  const boardIsEmpty = isStockBarInitialLoadSettled
+    && boardItems.length === 0
+    && watchlistRows.length === 0
+    && activeTasks.length === 0;
+  const showBoard = homeView === 'board' && !boardIsEmpty && !marketReviewReport && !samplePreviewOpen;
+  // The board only needs a model to work; an unconfigured chat agent is no reason to nag here.
+  const setupBlocksAnalysis = setupStatus?.checks.some(
+    (check) => check.required && check.status === 'needs_action' && !/agent/i.test(check.key),
+  ) ?? false;
+  const handleHomeViewChange = (view: HomeView) => {
+    window.localStorage.setItem(HOME_VIEW_STORAGE_KEY, view);
+    if (view === 'board') {
+      setSamplePreviewOpen(false);
+      clearMarketReviewState();
+    }
+    setHomeView(view);
+  };
+
   const sidebarContent = useMemo(
     () => (
       <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
@@ -1780,10 +1828,17 @@ const HomePage: React.FC = () => {
   return (
     <div
       data-testid="home-dashboard"
-      className="flex h-[calc(100vh-5rem)] w-full flex-col overflow-hidden md:flex-row sm:h-[calc(100vh-5.5rem)] lg:h-[calc(100vh-2rem)]"
+      className="flex h-[calc(100dvh-5.25rem)] w-full flex-col overflow-hidden"
     >
-      <div className="flex-1 flex flex-col min-h-0 min-w-0 max-w-full lg:max-w-6xl mx-auto w-full">
-        <header className="relative z-30 flex min-w-0 flex-shrink-0 items-center overflow-visible px-3 py-3 md:px-4 md:py-4">
+      <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full">
+        <HomeHero
+          view={showBoard ? 'board' : 'report'}
+          onViewChange={handleHomeViewChange}
+          assets={boardAssets}
+          quotes={boardQuotes}
+          averageScore={averageScore}
+        />
+        <header className="relative z-30 flex min-w-0 flex-shrink-0 items-center overflow-visible py-3">
           <div className="flex min-w-0 flex-1 flex-col gap-2.5 md:flex-row md:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <button
@@ -1853,7 +1908,7 @@ const HomePage: React.FC = () => {
                 disabled={isSubmittingMarketReview}
                 onChange={setMarketReviewRegionOverride}
               />
-              <label className="flex h-10 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface/60 px-3 text-xs text-secondary-text select-none transition-colors hover:border-subtle-hover hover:text-foreground has-disabled:cursor-not-allowed has-disabled:opacity-50">
+              <label className="flex h-10 flex-shrink-0 cursor-pointer items-center gap-2 px-2 text-sm text-secondary-text select-none transition-colors hover:text-foreground has-disabled:cursor-not-allowed has-disabled:opacity-50">
                 <input
                   type="checkbox"
                   checked={notify}
@@ -1928,7 +1983,7 @@ const HomePage: React.FC = () => {
           </div>
         ) : null}
 
-        {setupNeedsAction ? (
+        {setupNeedsAction && (!showBoard || setupBlocksAnalysis) ? (
           <div className="px-3 pb-2 md:px-4">
             <InlineAlert
               variant="warning"
@@ -1953,8 +2008,45 @@ const HomePage: React.FC = () => {
           </div>
         ) : null}
 
-        <div className="flex-1 flex min-h-0 overflow-hidden">
-          <div className="hidden min-h-0 w-64 shrink-0 flex-col overflow-hidden pl-4 pb-4 md:flex lg:w-72">
+        {showBoard ? (
+          <>
+            {marketReviewNotice ? (
+              <InlineAlert
+                variant={marketReviewNotice.variant}
+                title={marketReviewNotice.title}
+                message={marketReviewNotice.message}
+                className="mb-3 rounded-xl px-3 py-2 text-xs shadow-none"
+              />
+            ) : null}
+            {marketReviewError ? (
+              <ApiErrorAlert error={marketReviewError} className="mb-3" onDismiss={() => setMarketReviewError(null)} />
+            ) : null}
+            {error ? <ApiErrorAlert error={error} className="mb-3" onDismiss={clearError} /> : null}
+            {batchAnalyzeStatus ? (
+              <InlineAlert
+                variant={batchAnalyzeStatus.variant}
+                message={batchAnalyzeStatus.message}
+                className="mb-3 rounded-xl px-3 py-2 text-xs shadow-none"
+              />
+            ) : null}
+            <SignalBoard
+              items={boardItems}
+              quotes={boardQuotes}
+              queuedCodes={queuedCodes}
+              activeTasks={activeTasks}
+              marketReview={marketReviewEntry}
+              isRunningMarketReview={isSubmittingMarketReview}
+              isAnalyzingQueue={isBatchAnalyzingWatchlist}
+              onOpen={handleHistoryItemClick}
+              onAnalyze={(code, name) => handleSubmitAnalysis(code, name, 'manual', undefined, code)}
+              onAnalyzeQueue={() => void handleAnalyzeWatchlist('pending')}
+              onRunMarketReview={() => void handleTriggerMarketReview()}
+            />
+          </>
+        ) : null}
+
+        <div className={showBoard ? 'hidden' : 'flex-1 flex min-h-0 overflow-hidden'}>
+          <div className="hidden min-h-0 w-64 shrink-0 flex-col overflow-hidden pb-4 md:flex lg:w-72">
             {sidebarContent}
           </div>
 
@@ -1973,7 +2065,7 @@ const HomePage: React.FC = () => {
           <section
             ref={dashboardScrollRef}
             data-testid="home-dashboard-scroll"
-            className="flex-1 min-w-0 min-h-0 overflow-x-auto overflow-y-auto px-3 pb-4 md:px-6 touch-pan-y"
+            className="flex-1 min-w-0 min-h-0 overflow-x-auto overflow-y-auto pb-4 md:pl-5 md:pr-1 touch-pan-y"
           >
             {marketReviewNotice ? (
               <div className="mb-3">
@@ -2017,7 +2109,7 @@ const HomePage: React.FC = () => {
                 <DashboardStateBlock title={t('home.loadingReport')} loading />
               </div>
             ) : !marketReviewReport && selectedReport ? (
-              <div className={isHistoryTrendOpen ? 'max-w-6xl space-y-4 pb-8' : 'max-w-4xl space-y-4 pb-8'}>
+              <div className={isHistoryTrendOpen ? 'max-w-6xl space-y-4 pb-8' : 'mx-auto max-w-5xl space-y-4 pb-8'}>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {!isMarketReviewHistoryReport ? (
                     <>
@@ -2189,6 +2281,8 @@ const HomePage: React.FC = () => {
                           {t('home.quickTryLabel')}
                         </span>
                         {[
+                          { code: 'BTC-USD', label: t('home.quickTryBitcoin') },
+                          { code: 'BBCA.JK', label: t('home.quickTryBca') },
                           { code: '600519', label: t('home.quickTryMoutai') },
                           { code: 'hk00700', label: t('home.quickTryTencent') },
                           { code: 'AAPL', label: t('home.quickTryApple') },

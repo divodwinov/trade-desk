@@ -17,6 +17,8 @@ const MARKET_LABEL_KEYS: Record<DecisionSignalMarket, UiTextKey> = {
   kr: 'decisionSignals.market.kr',
   tw: 'decisionSignals.market.tw',
   au: 'decisionSignals.market.au',
+  id: 'decisionSignals.market.id',
+  crypto: 'decisionSignals.market.crypto',
 };
 
 const MARKET_PHASE_LABEL_KEYS: Record<MarketPhaseValue, UiTextKey> = {

@@ -241,6 +241,8 @@ describe('HomePage', () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     window.localStorage.setItem(UI_LANGUAGE_STORAGE_KEY, 'zh');
+    // These cases cover the report workspace; the signal board has its own suite.
+    window.localStorage.setItem('dsa.home.view', 'report');
     useStockPoolStore.getState().resetDashboardState();
     vi.mocked(analysisApi.getTasks).mockResolvedValue({
       total: 0,
@@ -292,12 +294,11 @@ describe('HomePage', () => {
 
     const dashboard = await screen.findByTestId('home-dashboard');
     expect(dashboard).toBeInTheDocument();
-    expect(dashboard.className).toContain('h-[calc(100vh-5rem)]');
-    expect(dashboard.className).toContain('lg:h-[calc(100vh-2rem)]');
+    expect(dashboard.className).toContain('h-[calc(100dvh-5.25rem)]');
     expect(dashboard.firstElementChild?.className).toContain('min-h-0');
     expect(dashboard.querySelector('.flex-1.flex.min-h-0.overflow-hidden')).toBeTruthy();
     expect(screen.getByTestId('home-dashboard-scroll')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('输入股票代码或名称，如 600519、贵州茅台、AAPL')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('输入代码或名称，如 BTC、BBCA、600519、AAPL')).toBeInTheDocument();
     expect(await screen.findByText('趋势维持强势')).toBeInTheDocument();
     expect(
       screen.getByRole('button', {
@@ -2717,7 +2718,7 @@ describe('HomePage', () => {
       </MemoryRouter>,
     );
 
-    const input = await screen.findByPlaceholderText('输入股票代码或名称，如 600519、贵州茅台、AAPL');
+    const input = await screen.findByPlaceholderText('输入代码或名称，如 BTC、BBCA、600519、AAPL');
     fireEvent.change(input, { target: { value: '600519' } });
     fireEvent.click(screen.getByRole('button', { name: '分析' }));
 
@@ -2741,7 +2742,7 @@ describe('HomePage', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByPlaceholderText('输入股票代码或名称，如 600519、贵州茅台、AAPL');
+    await screen.findByPlaceholderText('输入代码或名称，如 BTC、BBCA、600519、AAPL');
 
     act(() => {
       useStockPoolStore.setState({ duplicateError: '股票 600519 正在分析中，请等待完成' });
@@ -3582,7 +3583,7 @@ describe('HomePage', () => {
       </UiLanguageProvider>,
     );
 
-    fireEvent.change(await screen.findByPlaceholderText('Enter a stock code or name, e.g. 600519, Kweichow Moutai, AAPL'), {
+    fireEvent.change(await screen.findByPlaceholderText('Enter a ticker or name, e.g. BTC, BBCA, AAPL'), {
       target: { value: 'AAPL' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Analyze' }));
@@ -4095,7 +4096,7 @@ describe('HomePage', () => {
     await screen.findByText('趋势维持强势');
 
     // Type something else in the search box
-    const input = screen.getByPlaceholderText('输入股票代码或名称，如 600519、贵州茅台、AAPL');
+    const input = screen.getByPlaceholderText('输入代码或名称，如 BTC、BBCA、600519、AAPL');
     fireEvent.change(input, { target: { value: 'AAPL' } });
 
     // Click "Reanalyze"
@@ -4139,7 +4140,7 @@ describe('HomePage', () => {
     fireEvent.click(await screen.findByRole('button', { name: '策略' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: /成长质量/ }));
 
-    const input = screen.getByPlaceholderText('输入股票代码或名称，如 600519、贵州茅台、AAPL');
+    const input = screen.getByPlaceholderText('输入代码或名称，如 BTC、BBCA、600519、AAPL');
     fireEvent.change(input, { target: { value: '600519' } });
     fireEvent.click(screen.getByRole('button', { name: '分析' }));
 
@@ -4469,7 +4470,7 @@ describe('HomePage', () => {
       </MemoryRouter>,
     );
 
-    const input = await screen.findByPlaceholderText(/输入股票代码/);
+    const input = await screen.findByPlaceholderText(/输入代码或名称/);
     await waitFor(() => expect((input as HTMLInputElement).value).toBe('600519'));
     expect(navigateMock).toHaveBeenCalledWith('/', { replace: true, state: null });
     expect(vi.mocked(analysisApi.analyzeAsync)).not.toHaveBeenCalled();
@@ -4553,7 +4554,7 @@ describe('HomePage', () => {
       </MemoryRouter>,
     );
 
-    const input = await screen.findByPlaceholderText(/输入股票代码/);
+    const input = await screen.findByPlaceholderText(/输入代码或名称/);
     await waitFor(() => expect((input as HTMLInputElement).value).toBe('00700'));
     expect(await screen.findByText('腾讯游戏与广告稳健增长')).toBeInTheDocument();
     expect(vi.mocked(historyApi.getDetail)).toHaveBeenCalledWith(22);
@@ -4892,7 +4893,7 @@ describe('HomePage', () => {
         <HomePage />
       </Router>,
     );
-    const input = await screen.findByPlaceholderText(/输入股票代码/);
+    const input = await screen.findByPlaceholderText(/输入代码或名称/);
     await waitFor(() => expect((input as HTMLInputElement).value).toBe('AAPL'));
 
     // Late TSLA detail response must be discarded and NOT overwrite AAPL
@@ -5303,7 +5304,7 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: /VCP 波动收敛突破/ }));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
-    const input = screen.getByPlaceholderText(/输入股票代码/);
+    const input = screen.getByPlaceholderText(/输入代码或名称/);
     fireEvent.change(input, { target: { value: '600519' } });
     fireEvent.click(screen.getByRole('button', { name: '分析' }));
 
@@ -5331,7 +5332,7 @@ describe('HomePage', () => {
         </MemoryRouter>,
       );
 
-      const input = await screen.findByPlaceholderText(/输入股票代码/);
+      const input = await screen.findByPlaceholderText(/输入代码或名称/);
       fireEvent.change(input, { target: { value: '   ' } });
       fireEvent.click(screen.getByRole('button', { name: '分析' }));
       expect(await screen.findByText('请输入股票代码')).toBeInTheDocument();

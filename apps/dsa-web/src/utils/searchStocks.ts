@@ -8,6 +8,7 @@
  */
 
 import type { StockIndexItem, StockSuggestion } from '../types/stockIndex';
+import { isLocalMarket } from './localAssets';
 import { normalizeQuery } from './normalizeQuery';
 import { MATCH_SCORE, SEARCH_CONFIG } from './stockIndexFields';
 
@@ -107,6 +108,7 @@ function getNormalizedFields(item: StockIndexItem): NormalizedSearchFields {
  * Calculate match score
  *
  * Score rules:
+ * - 101: Exact bare ticker of a crypto or Indonesian asset
  * - 100: Exact match canonical code
  * - 99: Exact match display code
  * - 98: Exact match Chinese name
@@ -127,6 +129,10 @@ function calculateMatchScore(query: string, item: StockIndexItem): number {
     pinyinAbbr: normalizedPinyinAbbr,
     aliases: normalizedAliases,
   } = getNormalizedFields(item);
+
+  // A bare ticker ("BTC", "BBCA") means the coin or Indonesian share before a
+  // US listing that happens to share the letters.
+  if (isLocalMarket(item.market) && normalizedAliases.includes(q)) return 101;
 
   // 1. Exact match (96-100 points)
   if (q === normalizedCanonicalCode) return 100;

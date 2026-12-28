@@ -10,7 +10,7 @@ export interface PortfolioAccountItem {
   ownerId?: string | null;
   name: string;
   broker?: string | null;
-  market: 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au';
+  market: 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au' | 'id' | 'crypto';
   baseCurrency: string;
   isActive: boolean;
   createdAt?: string | null;
@@ -26,7 +26,7 @@ export interface PortfolioAccountListResponse {
 export interface PortfolioAccountCreateRequest {
   name: string;
   broker?: string;
-  market: 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au';
+  market: 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au' | 'id' | 'crypto';
   baseCurrency: string;
   ownerId?: string;
 }
@@ -191,7 +191,7 @@ export interface PortfolioTradeCreateRequest {
   price: number;
   fee?: number;
   tax?: number;
-  market?: 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au';
+  market?: 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au' | 'id' | 'crypto';
   currency?: string;
   tradeUid?: string;
   note?: string;
@@ -211,7 +211,7 @@ export interface PortfolioCorporateActionCreateRequest {
   symbol: string;
   effectiveDate: string;
   actionType: PortfolioCorporateActionType;
-  market?: 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au';
+  market?: 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au' | 'id' | 'crypto';
   currency?: string;
   cashDividendPerShare?: number;
   splitRatio?: number;

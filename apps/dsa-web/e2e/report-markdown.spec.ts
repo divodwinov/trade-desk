@@ -43,7 +43,7 @@ async function login(page: Page) {
   await page.waitForURL('/', { timeout: 15_000 });
   await page.waitForLoadState('domcontentloaded');
   // Wait for page to stabilize by checking for stock input
-  const stockInput = page.getByPlaceholder('输入股票代码或名称，如 600519、贵州茅台、AAPL');
+  const stockInput = page.getByPlaceholder('输入代码或名称，如 BTC、BBCA、600519、AAPL');
   await expect(stockInput).toBeVisible({ timeout: 10_000 });
 }
 

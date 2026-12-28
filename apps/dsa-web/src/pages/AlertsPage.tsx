@@ -23,6 +23,7 @@ import type {
   AlertTriggerItem,
   AlertType,
 } from '../types/alerts';
+import { useUiLanguage } from '../contexts/UiLanguageContext';
 import { formatDateTime } from '../utils/format';
 
 const PAGE_SIZE = 20;
@@ -228,9 +229,10 @@ function formatNotificationStatus(notification: AlertNotificationItem): string {
 }
 
 const AlertsPage: React.FC = () => {
+  const { language } = useUiLanguage();
   useEffect(() => {
-    document.title = '告警中心 - DSA';
-  }, []);
+    document.title = `${language === 'en' ? 'Alerts' : '告警中心'} - DSA`;
+  }, [language]);
 
   const [rules, setRules] = useState<AlertRuleItem[]>([]);
   const [rulesTotal, setRulesTotal] = useState(0);
@@ -505,8 +507,10 @@ const AlertsPage: React.FC = () => {
     <AppPage className="space-y-5">
       <PageHeader
         eyebrow="Alert Center"
-        title="告警中心"
-        description="管理事件告警、日线技术指标、自选股、持仓/账户联动和大盘红绿灯规则，执行一次性测试，并查看后台评估任务记录的触发历史。"
+        title={language === 'en' ? 'Alerts' : '告警中心'}
+        description={language === 'en'
+          ? 'Watch prices, daily indicators, your watchlist and portfolio, run one-off tests, and review what has triggered.'
+          : '管理事件告警、日线技术指标、自选股、持仓/账户联动和大盘红绿灯规则，执行一次性测试，并查看后台评估任务记录的触发历史。'}
       />
 
       {createError ? <ApiErrorAlert error={createError} onDismiss={() => setCreateError(null)} /> : null}

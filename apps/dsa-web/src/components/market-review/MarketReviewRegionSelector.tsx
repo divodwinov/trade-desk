@@ -107,7 +107,7 @@ export const MarketReviewRegionSelector: React.FC<MarketReviewRegionSelectorProp
         aria-label={t('home.marketRegionSelector')}
         onClick={() => setOpen((current) => !current)}
         className={cn(
-          'flex h-10 w-full min-w-0 items-center gap-2 rounded-xl border border-subtle bg-surface/60 px-3 text-left text-xs text-secondary-text transition-colors',
+          'flex h-10 w-full min-w-0 items-center gap-2 rounded-full border border-subtle bg-surface/60 px-3 text-left text-sm text-secondary-text transition-colors',
           'hover:border-subtle-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none sm:w-auto sm:max-w-64',
           'disabled:cursor-not-allowed disabled:opacity-50',
         )}

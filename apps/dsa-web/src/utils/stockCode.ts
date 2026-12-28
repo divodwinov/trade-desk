@@ -11,6 +11,7 @@
  *   00700.HK    → HK00700
  *   hk1810      → HK01810    1810.HK     → HK01810
  *   7203.T      → 7203.T     005930.KS   → 005930.KS
+ *   bbca.jk     → BBCA.JK    btc-usdt    → BTC-USD
  *   AAPL        → AAPL       TSLA        → TSLA
  */
 export function normalizeStockCode(stockCode: string): string {
@@ -60,6 +61,16 @@ export function normalizeStockCode(stockCode: string): string {
     if (/^\d{6}$/.test(candidate)) {
       return candidate;
     }
+  }
+
+  // Crypto pairs are canonical as BASE-USD, the only quote Yahoo serves.
+  if (/^[A-Z0-9]{2,15}-USDT?$/.test(upper)) {
+    return upper.replace(/T$/, '');
+  }
+
+  // Indonesian Yahoo suffix codes keep their suffix.
+  if (/^[A-Z0-9]{4,7}\.JK$/.test(upper)) {
+    return upper;
   }
 
   // Strip .SH/.SZ/.BJ suffix and .HK suffix with HK-prefix canonicalization

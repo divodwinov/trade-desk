@@ -1932,10 +1932,10 @@ describe('PortfolioPage FX refresh', () => {
     const cnRowCells = within(cnRow as HTMLTableRowElement).getAllByRole('cell');
     const msftRowCells = within(msftRow as HTMLTableRowElement).getAllByRole('cell');
     const aaplRowCells = within(aaplRow as HTMLTableRowElement).getAllByRole('cell');
-    // Positive PnL & PnL% -> red-up (text-price-up)
+    // Positive PnL & PnL% -> gain colour (text-price-up)
     expect(hkRowCells.at(-4)).toHaveClass('text-price-up');
     expect(hkRowCells.at(-3)).toHaveClass('text-price-up');
-    // Negative PnL & PnL% -> green-down (text-price-down)
+    // Negative PnL & PnL% -> loss colour (text-price-down)
     expect(cnRowCells.at(-4)).toHaveClass('text-price-down');
     expect(cnRowCells.at(-3)).toHaveClass('text-price-down');
     // Zero PnL & PnL% -> neutral (neither price-up nor price-down)

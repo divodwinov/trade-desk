@@ -13,6 +13,7 @@ import {
   groupStocksByMarket,
 } from '../stockIndexLoader';
 import type { StockIndexItem } from '../../types/stockIndex';
+import { LOCAL_ASSETS } from '../localAssets';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // Mock fetch
@@ -99,7 +100,7 @@ describe('stockIndexLoader', () => {
 
       expect(result.loaded).toBe(true);
       expect(result.fallback).toBe(false);
-      expect(result.data).toEqual(mockIndexData);
+      expect(result.data).toEqual([...mockIndexData, ...LOCAL_ASSETS]);
       expect(result.error).toBeUndefined();
     });
 
@@ -118,7 +119,7 @@ describe('stockIndexLoader', () => {
 
       expect(result.loaded).toBe(true);
       expect(result.fallback).toBe(false);
-      expect(result.data).toHaveLength(2);
+      expect(result.data).toHaveLength(2 + LOCAL_ASSETS.length);
       expect(result.data[0].canonicalCode).toBe('600519.SH');
       expect(result.data[0].nameZh).toBe('贵州茅台');
     });
@@ -205,7 +206,7 @@ describe('stockIndexLoader', () => {
 
       expect(result.loaded).toBe(true);
       expect(result.fallback).toBe(false);
-      expect(result.data).toEqual([]);
+      expect(result.data).toEqual(LOCAL_ASSETS);
     });
 
     test('fetch call includes cache-busting parameter', async () => {
@@ -252,7 +253,7 @@ describe('stockIndexLoader', () => {
       expect(indexRow?.canonicalCode).toBe('sh000300');
       expect(indexRow?.nameZh).toBe('沪深300');
       // Stock rows are preserved.
-      expect(result.data).toHaveLength(mockIndexData.length + 1);
+      expect(result.data).toHaveLength(mockIndexData.length + 1 + LOCAL_ASSETS.length);
     });
 
     test('keeps index rows from compressed tuple payload', async () => {
@@ -269,7 +270,7 @@ describe('stockIndexLoader', () => {
       const result = await loadStockIndex();
 
       expect(result.loaded).toBe(true);
-      expect(result.data).toHaveLength(2);
+      expect(result.data).toHaveLength(2 + LOCAL_ASSETS.length);
       expect(result.data[0].canonicalCode).toBe('600519.SH');
       expect(result.data[1].canonicalCode).toBe('sh000300');
       expect(result.data[1].nameZh).toBe('沪深300');

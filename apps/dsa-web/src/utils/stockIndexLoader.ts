@@ -5,6 +5,7 @@
  */
 
 import type { StockIndexData, StockIndexItem, StockIndexTuple } from '../types/stockIndex';
+import { LOCAL_ASSETS } from './localAssets';
 import { INDEX_FIELD } from './stockIndexFields';
 
 const STOCK_INDEX_LOAD_TIMEOUT_MS = 10_000;
@@ -58,7 +59,7 @@ async function fetchAndParseStockIndex(): Promise<IndexLoadResult> {
     // Registered index rows flow to autocomplete/search/group consumers. The
     // per-consumer gates (popular keeps stock-only) are enforced by each
     // consumer, not by a global filter here.
-    const visibleItems = items;
+    const visibleItems = [...items, ...LOCAL_ASSETS];
 
     return {
       data: visibleItems,

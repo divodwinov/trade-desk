@@ -612,10 +612,10 @@ const PortfolioExposureList: React.FC<{
   </div>
 );
 
-const DECISION_SIGNAL_MARKETS = new Set<DecisionSignalMarket>(['cn', 'hk', 'us', 'jp', 'kr', 'tw', 'au']);
-type PortfolioAccountMarket = 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au';
+const DECISION_SIGNAL_MARKETS = new Set<DecisionSignalMarket>(['cn', 'hk', 'us', 'jp', 'kr', 'tw', 'au', 'id', 'crypto']);
+type PortfolioAccountMarket = 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au' | 'id' | 'crypto';
 
-const ACCOUNT_MARKETS: Array<{ code: PortfolioAccountMarket; label: 'marketCn' | 'marketHk' | 'marketUs' | 'marketJp' | 'marketKr' | 'marketTw' | 'marketAu'; currency: string }> = [
+const ACCOUNT_MARKETS: Array<{ code: PortfolioAccountMarket; label: 'marketCn' | 'marketHk' | 'marketUs' | 'marketJp' | 'marketKr' | 'marketTw' | 'marketAu' | 'marketId' | 'marketCrypto'; currency: string }> = [
   { code: 'cn', label: 'marketCn', currency: 'CNY' },
   { code: 'hk', label: 'marketHk', currency: 'HKD' },
   { code: 'us', label: 'marketUs', currency: 'USD' },
@@ -623,6 +623,8 @@ const ACCOUNT_MARKETS: Array<{ code: PortfolioAccountMarket; label: 'marketCn' |
   { code: 'kr', label: 'marketKr', currency: 'KRW' },
   { code: 'tw', label: 'marketTw', currency: 'TWD' },
   { code: 'au', label: 'marketAu', currency: 'AUD' },
+  { code: 'id', label: 'marketId', currency: 'IDR' },
+  { code: 'crypto', label: 'marketCrypto', currency: 'USD' },
 ];
 
 function defaultCurrencyForMarket(market: PortfolioAccountMarket): string {

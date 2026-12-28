@@ -654,7 +654,7 @@ const BacktestPage: React.FC = () => {
           >
             {text.filter}
           </button>
-          <div className="flex items-center gap-2 whitespace-nowrap lg:w-40 lg:justify-between">
+          <div className="flex items-center gap-2 whitespace-nowrap">
             <span className="text-xs text-muted-text">{text.evalWindow}</span>
             <input
               type="number"
@@ -668,7 +668,7 @@ const BacktestPage: React.FC = () => {
               onKeyDown={handleKeyDown}
               placeholder="10"
               disabled={isRunning}
-              className={`${BACKTEST_COMPACT_INPUT_CLASS} w-24 text-center tabular-nums`}
+              className={`${BACKTEST_COMPACT_INPUT_CLASS} w-20 text-center tabular-nums`}
             />
           </div>
           <div className="flex items-center gap-2 whitespace-nowrap">

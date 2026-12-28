@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
-import { Activity, BarChart3, Bell, BriefcaseBusiness, Database, Gauge, Home, LogOut, MessageSquareQuote, Search, Settings2 } from 'lucide-react';
-import { NavLink, useLocation } from 'react-router-dom';
+import React from 'react';
+import { BarChart3 } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAgentChatStore } from '../../stores/agentChatStore';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
-import type { UiTextKey } from '../../i18n/uiText';
 import { cn } from '../../utils/cn';
-import { ConfirmDialog } from '../common/ConfirmDialog';
 import { StatusDot } from '../common/StatusDot';
 import { UiLanguageToggle } from '../i18n/UiLanguageToggle';
 import { ThemeToggle } from '../theme/ThemeToggle';
+import { LogoutButton } from './LogoutButton';
+import { NAV_GROUPS } from './navItems';
 
 type SidebarNavProps = {
   collapsed?: boolean;
@@ -17,58 +17,10 @@ type SidebarNavProps = {
   variant?: 'default' | 'rail';
 };
 
-type NavItem = {
-  key: string;
-  labelKey: UiTextKey;
-  to: string;
-  icon: React.ComponentType<{ className?: string }>;
-  exact?: boolean;
-  badge?: 'completion';
-};
-
-type NavGroup = {
-  key: 'research' | 'portfolio' | 'system';
-  labelKey: UiTextKey;
-  items: NavItem[];
-};
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    key: 'research',
-    labelKey: 'layout.navGroup.research',
-    items: [
-      { key: 'home', labelKey: 'layout.nav.home', to: '/', icon: Home, exact: true },
-      { key: 'chat', labelKey: 'layout.nav.chat', to: '/chat', icon: MessageSquareQuote, badge: 'completion' },
-      { key: 'screening', labelKey: 'layout.nav.screening', to: '/screening', icon: Search },
-    ],
-  },
-  {
-    key: 'portfolio',
-    labelKey: 'layout.navGroup.portfolio',
-    items: [
-      { key: 'portfolio', labelKey: 'layout.nav.portfolio', to: '/portfolio', icon: BriefcaseBusiness },
-      { key: 'decision-signals', labelKey: 'layout.nav.decisionSignals', to: '/decision-signals', icon: Activity },
-      { key: 'backtest', labelKey: 'layout.nav.backtest', to: '/backtest', icon: BarChart3 },
-      { key: 'alerts', labelKey: 'layout.nav.alerts', to: '/alerts', icon: Bell },
-    ],
-  },
-  {
-    key: 'system',
-    labelKey: 'layout.navGroup.system',
-    items: [
-      { key: 'data', labelKey: 'layout.nav.dataCenter', to: '/data', icon: Database },
-      { key: 'usage', labelKey: 'layout.nav.usage', to: '/usage', icon: Gauge },
-      { key: 'settings', labelKey: 'layout.nav.settings', to: '/settings', icon: Settings2 },
-    ],
-  },
-];
-
 export const SidebarNav: React.FC<SidebarNavProps> = ({ collapsed = false, onNavigate, variant = 'default' }) => {
-  const { authEnabled, logout } = useAuth();
-  const location = useLocation();
+  const { authEnabled } = useAuth();
   const { t } = useUiLanguage();
   const completionBadge = useAgentChatStore((state) => state.completionBadge);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const isRail = variant === 'rail';
   const itemBaseClass = cn(
     'group relative flex h-[var(--nav-item-height)] w-full items-center overflow-hidden rounded-2xl border border-transparent text-sm leading-none text-secondary-text transition-all',
@@ -187,34 +139,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ collapsed = false, onNav
       </div>
 
       {authEnabled ? (
-        <button
-          type="button"
-          onClick={() => setShowLogoutConfirm(true)}
-          className={cn(
-            itemInteractiveClass,
-            'shrink-0',
-            isRail ? 'mt-1.5' : 'mt-5'
-          )}
-        >
-          <LogOut className={itemIconClass} />
-          {!collapsed ? <span className={itemLabelClass}>{t('layout.logout')}</span> : null}
-        </button>
+        <LogoutButton
+          className={cn(itemInteractiveClass, 'shrink-0', isRail ? 'mt-1.5' : 'mt-5')}
+          iconClassName={itemIconClass}
+          labelClassName={itemLabelClass}
+          showLabel={!collapsed}
+          onNavigate={onNavigate}
+        />
       ) : null}
-
-      <ConfirmDialog
-        isOpen={showLogoutConfirm}
-        title={t('layout.logoutTitle')}
-        message={t(/^\/settings\/?$/.test(location.pathname) ? 'layout.logoutSettingsMessage' : 'layout.logoutMessage')}
-        confirmText={t('layout.logoutConfirm')}
-        cancelText={t('common.cancel')}
-        isDanger
-        onConfirm={() => {
-          setShowLogoutConfirm(false);
-          onNavigate?.();
-          void logout();
-        }}
-        onCancel={() => setShowLogoutConfirm(false)}
-      />
     </div>
   );
 };
