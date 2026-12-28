@@ -34,7 +34,12 @@ from src.core.stock_execution_context import (
 )
 from src.data.stock_index_loader import get_index_stock_name
 from src.data.stock_mapping import STOCK_NAME_MAP, is_meaningful_stock_name, lookup_static_stock_name
-from src.services.market_symbol_utils import is_suffix_market_symbol
+from src.services.market_symbol_utils import (
+    YAHOO_ONLY_MARKETS,
+    get_suffix_market,
+    is_suffix_market_symbol,
+    normalize_crypto_symbol,
+)
 from src.services.run_diagnostics import record_provider_run, record_provider_run_started
 from src.services.stock_list_parser import AnalysisTarget, ParseStatus, parse_analysis_target
 from .fundamental_adapter import AkshareFundamentalAdapter
@@ -108,6 +113,8 @@ def normalize_stock_code(stock_code: str) -> str:
     - '005930.KS'   -> '005930.KS' (keep Korea Yahoo suffix form)
     - '2330.TW'     -> '2330.TW'  (keep Taiwan TWSE Yahoo suffix form)
     - '6505.TWO'    -> '6505.TWO' (keep Taiwan TPEx Yahoo suffix form)
+    - 'bbca.jk'     -> 'BBCA.JK'  (keep Indonesia Yahoo suffix form)
+    - 'btc-usdt'    -> 'BTC-USD'  (crypto pairs use Yahoo's dollar form)
     - 'AAPL'        -> 'AAPL'     (keep US stock ticker as-is)
 
     This function is applied at the DataProviderManager layer so that
@@ -147,6 +154,10 @@ def normalize_stock_code(stock_code: str) -> str:
         if candidate.isdigit() and len(candidate) == 6:
             return candidate
 
+    crypto_symbol = normalize_crypto_symbol(code)
+    if crypto_symbol is not None:
+        return crypto_symbol
+
     # Strip .SH/.SZ/.BJ suffix (e.g. 600519.SH -> 600519, 920748.BJ -> 920748)
     # while preserving explicit Yahoo suffix forms for JP/KR/TW.
     if '.' in code:
@@ -154,6 +165,8 @@ def normalize_stock_code(stock_code: str) -> str:
         if suffix.upper() == 'AX':
             if not is_suffix_market_symbol(code, "au"):
                 raise ValueError(f"Invalid ASX Yahoo symbol: {code!r}")
+            return code.upper()
+        if suffix.upper() == 'JK' and is_suffix_market_symbol(code, "id"):
             return code.upper()
         if suffix.upper() == 'T' and base.isdigit() and len(base) in (4, 5):
             return f"{base}.{suffix.upper()}"
@@ -262,9 +275,10 @@ def _is_meaningful_chip_distribution(chip: Any) -> bool:
 
 
 def _market_tag(code: str) -> str:
-    """返回市场标签: cn/us/hk/jp/kr/tw."""
-    if is_suffix_market_symbol(code, "au"):
-        return "au"
+    """返回市场标签: cn/us/hk/jp/kr/tw/au/id/crypto."""
+    suffix_market = get_suffix_market(code)
+    if suffix_market in YAHOO_ONLY_MARKETS:
+        return suffix_market
     if _is_us_market(code):
         return "us"
     if _is_hk_market(code):
@@ -727,7 +741,7 @@ class DataFetcherManager:
         "MiaoxiangFetcher": set(),
         "PytdxFetcher": {"cn"},
         "BaostockFetcher": {"cn"},
-        "YfinanceFetcher": {"cn", "hk", "us", "jp", "kr", "tw", "au"},
+        "YfinanceFetcher": {"cn", "hk", "us", "jp", "kr", "tw", "au", "id", "crypto"},
         "LongbridgeFetcher": {"hk", "us"},
         "FutuFetcher": {"hk", "cn", "us"},
         "FinnhubFetcher": {"us"},
@@ -903,7 +917,7 @@ class DataFetcherManager:
         skipped: List[str] = []
         for fetcher in fetchers:
             supported = cls._DAILY_MARKET_FETCHER_SUPPORT.get(fetcher.name)
-            if (market == "au" and supported is None) or (supported is not None and market not in supported):
+            if (market in YAHOO_ONLY_MARKETS and supported is None) or (supported is not None and market not in supported):
                 skipped.append(fetcher.name)
             else:
                 kept.append(fetcher)
@@ -2762,9 +2776,11 @@ class DataFetcherManager:
         is_kr = (not is_us) and (not is_hk) and _is_kr_market(stock_code)
         is_tw = (not is_us) and (not is_hk) and _is_tw_market(stock_code)
 
-        is_au = is_suffix_market_symbol(stock_code, "au")
-        if is_jp or is_kr or is_tw or is_au:
-            market_label = "AU" if is_au else "JP" if is_jp else "KR" if is_kr else "TW"
+        yahoo_only_market = get_suffix_market(stock_code)
+        if yahoo_only_market not in YAHOO_ONLY_MARKETS:
+            yahoo_only_market = None
+        if is_jp or is_kr or is_tw or yahoo_only_market:
+            market_label = yahoo_only_market.upper() if yahoo_only_market else "JP" if is_jp else "KR" if is_kr else "TW"
             quote = self._try_fetcher_quote(stock_code, "YfinanceFetcher", **target_kwargs)
             if quote is not None:
                 logger.info(f"[realtime quote] {market_label} {stock_code} fetched (source: YfinanceFetcher)")
@@ -3323,9 +3339,9 @@ class DataFetcherManager:
         # Normalize code (strip SH/SZ prefix etc.)
         stock_code = normalize_stock_code(stock_code)
 
-        # Current chip-distribution providers are CN-only. Never submit an
-        # Australian symbol to a provider that may strip or misread its suffix.
-        if is_suffix_market_symbol(stock_code, "au"):
+        # Current chip-distribution providers are CN-only. Never submit a
+        # Yahoo-only symbol to a provider that may strip or misread its suffix.
+        if get_suffix_market(stock_code) in YAHOO_ONLY_MARKETS:
             return None
 
         from .realtime_types import get_chip_circuit_breaker
@@ -3497,8 +3513,8 @@ class DataFetcherManager:
                     continue
             elif market != "cn":
                 supported_markets = self._DAILY_MARKET_FETCHER_SUPPORT.get(fetcher.name)
-                # ASX names come only from fetchers that declare AU support.
-                if (market == "au" and supported_markets is None) or (
+                # Yahoo-only names come only from fetchers that declare support.
+                if (market in YAHOO_ONLY_MARKETS and supported_markets is None) or (
                     supported_markets is not None and market not in supported_markets
                 ):
                     continue
@@ -4732,7 +4748,12 @@ class DataFetcherManager:
         stock_code = normalize_stock_code(stock_code)
         market = _market_tag(stock_code)
         is_etf = _is_etf_code(stock_code)
-        if market in {"us", "hk", "jp", "kr", "tw", "au"}:
+        if market == "crypto":
+            return self._build_market_not_supported(
+                market=market,
+                reason="crypto assets have no company fundamentals",
+            )
+        if market in {"us", "hk", "jp", "kr", "tw", "au", "id"}:
             return self._build_offshore_fundamental_context(
                 stock_code,
                 market=market,

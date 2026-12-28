@@ -71,6 +71,7 @@ from src.agent.news_evidence import (
     reset_news_evidence_scope,
 )
 from src.agent.stock_scope import sanitize_portfolio_context_for_llm
+from src.services.market_symbol_utils import YAHOO_ONLY_MARKETS
 from src.services.stock_code_utils import resolve_daily_stock_identity
 from src.services.empty_news import news_evidence_present
 from src.formatters import strip_hidden_markdown_metadata
@@ -649,8 +650,8 @@ class StockAnalysisPipeline:
                     target_date = min(target_date, _fetch_now.date() - timedelta(days=1))
 
             # 断点续传检查：如果最新可复用交易日的数据已存在，则跳过
-            if get_market_for_stock(code) == "au":
-                # Never reuse legacy ASX bars fetched under a China/US identity.
+            if get_market_for_stock(code) in YAHOO_ONLY_MARKETS:
+                # Never reuse legacy bars fetched under a China/US identity.
                 cached_rows = self.db.get_latest_data(code, days=60)
                 if any(getattr(row, "data_source", None) != "YfinanceFetcher" for row in cached_rows):
                     force_refresh = True
@@ -2051,8 +2052,8 @@ class StockAnalysisPipeline:
             )
 
         # ETF/index flag for analyzer prompt (Fixes #274)
-        if get_market_for_stock(context.get('code', '')) == 'au':
-            # ASX identity comes from provider metadata, not name/ticker guesses.
+        if get_market_for_stock(context.get('code', '')) in YAHOO_ONLY_MARKETS:
+            # Instrument identity comes from provider metadata, not name/ticker guesses.
             quote_type = str(getattr(realtime_quote, 'quote_type', '') or '').upper()
             enhanced['is_index_etf'] = quote_type in {'ETF', 'INDEX'}
         else:
@@ -3365,7 +3366,7 @@ class StockAnalysisPipeline:
             market = "cn"
         else:
             market = get_market_for_stock(normalize_stock_code(code))
-        if market not in {"jp", "kr", "tw", "au"}:
+        if market not in {"jp", "kr", "tw", "au", "id", "crypto"}:
             return context
 
         try:
@@ -5328,6 +5329,7 @@ class StockAnalysisPipeline:
             "kr": (".KS", ".KQ"),
             "tw": (".TW", ".TWO"),
             "au": (".AX",),
+            "id": (".JK",),
             "us": (".US",),
         }
         market_suffixes = suffixes_by_market.get(market_norm, ())
@@ -5626,17 +5628,17 @@ class StockAnalysisPipeline:
             
             if not success:
                 logger.warning(f"[{code}] Data fetch failed: {error}")
-                # ASX is fail-closed: no invented neutral rating after data failure.
-                if get_market_for_stock(code) == "au":
+                # Yahoo-only markets fail closed: no invented neutral rating after data failure.
+                if get_market_for_stock(code) in YAHOO_ONLY_MARKETS:
                     return None
                 # 即使获取失败，也尝试用已有数据分析
             else:
                 self._emit_progress(16, f"{code}：行情数据准备完成")
             
-            if get_market_for_stock(code) == "au":
+            if get_market_for_stock(code) in YAHOO_ONLY_MARKETS:
                 cached_rows = self.db.get_latest_data(code, days=60)
                 if not cached_rows or any(getattr(row, "data_source", None) != "YfinanceFetcher" for row in cached_rows):
-                    logger.error("[%s] ASX history missing or contains untrusted legacy providers; refusing analysis", code)
+                    logger.error("[%s] Yahoo history missing or contains untrusted legacy providers; refusing analysis", code)
                     return None
 
             # Step 2: AI 分析

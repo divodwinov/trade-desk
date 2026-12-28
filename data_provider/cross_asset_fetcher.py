@@ -60,7 +60,7 @@ from src.services.run_diagnostics import sanitize_diagnostic_text
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_MARKETS = frozenset({"cn", "hk", "us", "jp", "kr", "tw", "au"})
+SUPPORTED_MARKETS = frozenset({"cn", "hk", "us", "jp", "kr", "tw", "au", "id", "crypto"})
 
 # Stale thresholds in natural days, per contract (W1-plan):
 # - index/rates closing data: market trading day + 1 natural day
@@ -125,6 +125,8 @@ _MARKET_TIMEZONES: Mapping[str, str] = {
     "kr": "Asia/Seoul",
     "tw": "Asia/Taipei",
     "au": "Australia/Sydney",
+    "id": "Asia/Jakarta",
+    "crypto": "UTC",
 }
 
 
@@ -288,6 +290,16 @@ _YF_INDEX_SYMBOLS: Dict[str, Dict[str, Tuple[str, str]]] = {
         "AORD": ("^AORD", "All Ordinaries"),
         "SPX": ("^GSPC", "标普500"),
     },
+    "id": {
+        "JKSE": ("^JKSE", "IDX Composite (IHSG)"),
+        "JKLQ45": ("^JKLQ45", "IDX LQ45"),
+        "SPX": ("^GSPC", "标普500"),
+    },
+    "crypto": {
+        "SPX": ("^GSPC", "标普500"),
+        "IXIC": ("^IXIC", "纳斯达克指数"),
+        "DJI": ("^DJI", "道琼斯指数"),
+    },
 }
 
 _CN_YF_BEST_EFFORT_INDICES: Dict[str, Tuple[str, str]] = _YF_INDEX_SYMBOLS["cn"]
@@ -316,6 +328,12 @@ _YF_FX_SYMBOLS: Dict[str, Dict[str, Tuple[str, str]]] = {
     },
     "au": {
         "AUDUSD": ("AUDUSD=X", "澳元兑美元"),
+    },
+    "id": {
+        "USDIDR": ("IDR=X", "美元兑印尼盾"),
+    },
+    "crypto": {
+        "DXY": ("DX-Y.NYB", "美元指数"),
     },
 }
 

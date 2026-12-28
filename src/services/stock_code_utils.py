@@ -15,6 +15,7 @@ from data_provider.base import canonical_stock_code
 from data_provider.us_index_mapping import get_us_stock_yf_symbol, is_us_stock_code, normalize_us_hyphen_symbol
 from src.services.market_symbol_utils import (
     get_suffix_market,
+    normalize_crypto_symbol,
     normalize_suffix_market_symbol,
     suffix_base_lookup_allowed,
 )
@@ -463,7 +464,7 @@ def resolve_daily_stock_identity(
                 candidates.append(yahoo_symbol)
         if suffix_base_lookup_allowed(normalized_code):
             candidates.append(normalized_code.rsplit(".", 1)[0])
-    if market not in {"jp", "kr", "tw", "au"}:
+    if market not in {"jp", "kr", "tw", "au", "id", "crypto"}:
         for candidate in list(candidates):
             candidates.extend(
                 _build_market_code_variants(
@@ -508,6 +509,9 @@ def resolve_index_stock_code_for_analysis(raw: str) -> str:
     us_symbol = normalize_us_hyphen_symbol(text)
     if us_symbol:
         return us_symbol
+    crypto_symbol = normalize_crypto_symbol(text)
+    if crypto_symbol:
+        return crypto_symbol
 
     # PR #2267 review remediation: converge registered CSI aliases
     # (``csi930955`` / ``930955.CSI`` / ``CSI930955``) to the parser canonical so

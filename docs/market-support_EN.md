@@ -151,3 +151,10 @@ Rollback: Revert Portfolio `data_quality`/`limitations` and alert enum bounds, o
 - ASX tickers require the explicit Yahoo `.AX` suffix (such as `BHP.AX`, `A2M.AX`, `A200.AX`) and resolve to market `au`; bare symbols are never auto-mapped to Australian securities.
 - Single-stock analysis, Portfolio (partial valuation), DecisionSignal market filtering, and Market Review (S&P/ASX 200 `^AXJO` and All Ordinaries `^AORD`) all accept `au`; `MARKET_REVIEW_REGION=au` or subsets like `cn,au` are supported, and `both` covers all seven markets (`cn,hk,us,jp,kr,tw,au`).
 - Market Light alerts, market breadth, capital flows, and sector leaderboards remain disabled (`not_supported`) for `au`. Full data, calendar (`XASX` / `Australia/Sydney`), and boundary details live in [Australian ASX Market Support](asx_support.md).
+
+## Indonesia IDX (Market `id`) and Crypto (Market `crypto`)
+
+- IDX tickers use the Yahoo `.JK` suffix (such as `BBCA.JK`) and resolve to market `id`, priced in IDR, on the `XIDX` calendar in `Asia/Jakarta`. Coins use Yahoo pairs (such as `BTC-USD`; `BTC-USDT` is folded to `BTC-USD`) and resolve to market `crypto`, priced in USD, trading every day with daily bars that roll over at 00:00 UTC.
+- In the Web dashboard, a bare ticker typed into the search box (`BBCA`, `BTC`) resolves to the IDX stock or coin when it is listed in `apps/dsa-web/src/data/localAssets.json`. A US security with the same ticker stays available by picking it from the suggestions. The backend itself never maps bare tickers.
+- Yahoo Finance is the only data source for both markets; when it has no data, the request fails instead of falling back to another provider. Yahoo reports coin volume in USD.
+- Coins have no company fundamentals (`not_supported`). Capital flows, chip distribution, sector leaderboards, and Market Review are not available for `id` or `crypto`, and `both` does not include them.

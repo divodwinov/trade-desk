@@ -63,7 +63,7 @@ from src.schemas.decision_action import (
 )
 from bot.models import BotMessage
 from src.utils.sanitize import sanitize_diagnostic_text
-from src.formatters import strip_hidden_markdown_metadata
+from src.formatters import metric_or_na, strip_hidden_markdown_metadata
 from src.utils.data_processing import (
     signal_attribution_has_content,
     signal_attribution_weight_items,
@@ -1828,8 +1828,8 @@ class NotificationService(
                     # 量能分析
                     if vol_data:
                         report_lines.extend([
-                            f"**{labels['volume_label']}**: {labels['volume_ratio_label']} {vol_data.get('volume_ratio', 'N/A')} ({vol_data.get('volume_status', '')}) | "
-                            f"{labels['turnover_rate_label']} {vol_data.get('turnover_rate', 'N/A')}%",
+                            f"**{labels['volume_label']}**: {labels['volume_ratio_label']} {metric_or_na(vol_data.get('volume_ratio'))} ({vol_data.get('volume_status', '')}) | "
+                            f"{labels['turnover_rate_label']} {metric_or_na(vol_data.get('turnover_rate'), '%')}",
                             f"💡 *{vol_data.get('volume_meaning', '')}*",
                             "",
                         ])

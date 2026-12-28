@@ -19,7 +19,7 @@ def detect_market(stock_code: Optional[str]) -> str:
     """Detect market from stock code.
 
     Returns:
-        One of 'cn', 'hk', 'us', 'jp', 'kr', 'tw', 'au'; 'cn' as fallback.
+        One of 'cn', 'hk', 'us', 'jp', 'kr', 'tw', 'au', 'id', 'crypto'; 'cn' as fallback.
     """
     if not stock_code:
         return "cn"
@@ -58,6 +58,14 @@ _MARKET_ROLES = {
         "zh": "澳大利亚 ASX 证券",
         "en": "Australian ASX security",
     },
+    "id": {
+        "zh": "印尼 IDX 股票",
+        "en": "Indonesian IDX stock",
+    },
+    "crypto": {
+        "zh": "加密货币",
+        "en": "crypto asset",
+    },
     "cn": {
         "zh": " A 股",
         "en": "China A-shares",
@@ -85,6 +93,47 @@ _MARKET_ROLES = {
 }
 
 _MARKET_GUIDELINES = {
+    "id": {
+        "zh": (
+            "- 本次分析对象为 **印度尼西亚证券交易所（IDX）上市股票**（Yahoo Finance `.JK` 后缀）。\n"
+            "- 报价按印尼盾（IDR）解释；财务报表须保留 financialCurrency（部分矿业公司以 USD 报告）。交易日期与时间使用 Asia/Jakarta（WIB）。\n"
+            "- 关注印尼央行（BI）利率、美元兑印尼盾、外资净买卖、IHSG 走势及煤炭、镍、棕榈油等大宗商品价格。\n"
+            "- IDX 有按价格分档的最小变动价位、每日自动拒单涨跌限制（ARA/ARB），交易单位为 1 手 = 100 股；"
+            "具体限制比例可能调整，未提供时不得编造。不要套用 A 股北向资金、龙虎榜、T+1 等规则。"
+        ),
+        "en": (
+            "- This analysis covers an **Indonesia Stock Exchange (IDX) stock** (Yahoo Finance `.JK` suffix).\n"
+            "- Interpret quoted prices in Indonesian rupiah (IDR), never USD or CNY; preserve financial statement "
+            "financialCurrency (some miners report in USD). Use trading dates/times in Asia/Jakarta (WIB).\n"
+            "- Use Indonesian-market context: Bank Indonesia policy, USD/IDR, foreign net buying or selling, the IHSG "
+            "(IDX Composite), and commodity prices such as coal, nickel and palm oil where relevant.\n"
+            "- IDX uses price-tiered tick sizes, daily auto-rejection limits (ARA/ARB) and lots of 100 shares, so "
+            "round price levels to whole valid ticks. Limit percentages change; do not invent them. Do not apply China "
+            "A-share concepts such as Northbound flows, Dragon Tiger lists or T+1 trading restrictions."
+        ),
+    },
+    "crypto": {
+        "zh": (
+            "- 本次分析对象为 **加密货币**（Yahoo Finance `-USD` 交易对），不是公司股票：没有盈利、市盈率、财报、分红或行业板块。\n"
+            "- 市场 7×24 小时交易，没有开盘、收盘、涨跌停或休市；日线以 UTC 零点切换，当日 K 线始终未完成。\n"
+            "- 报价按美元（USD）解释；成交量为美元名义成交额，而非股数或币数。\n"
+            "- 关注趋势、波动率、流动性、比特币主导影响、美元与美联储政策、监管及供应/解锁事件；"
+            "链上数据、资金费率或 ETF 资金流未提供时须说明缺失，不得编造。\n"
+            "- 波动显著高于股票：止损与仓位须按该资产自身波动率设置，不要照搬股票阈值。"
+        ),
+        "en": (
+            "- This analysis covers a **crypto asset** (Yahoo Finance `-USD` pair), not a company: it has no earnings, "
+            "P/E, financial statements, dividends or industry sector. Do not discuss them or count them as missing.\n"
+            "- It trades 24/7 with no open, close, price limits or holidays. Daily bars roll over at 00:00 UTC, so "
+            "today's bar is always unfinished.\n"
+            "- Interpret prices in USD. Reported volume is dollar turnover, not a number of shares or coins.\n"
+            "- Weigh trend, volatility, liquidity, Bitcoin's lead on the wider market, the dollar and Fed policy, "
+            "regulation, and supply or unlock events. If on-chain data, funding rates or ETF flows are not supplied, "
+            "say so; never invent them.\n"
+            "- Volatility is far higher than in equities: set stops and position size from this asset's own volatility, "
+            "not from stock-market thresholds."
+        ),
+    },
     "au": {
         "zh": (
             "- 本次分析对象为 **澳大利亚 ASX 上市证券**（Yahoo Finance `.AX` 后缀）。\n"

@@ -4712,7 +4712,9 @@
               "jp",
               "kr",
               "tw",
-              "au"
+              "au",
+              "id",
+              "crypto"
             ],
             "title": "Market"
           },
@@ -6617,7 +6619,9 @@
                   "jp",
                   "kr",
                   "tw",
-                  "au"
+                  "au",
+                  "id",
+                  "crypto"
                 ]
               },
               {
@@ -9123,7 +9127,9 @@
               "jp",
               "kr",
               "tw",
-              "au"
+              "au",
+              "id",
+              "crypto"
             ],
             "title": "Market"
           },

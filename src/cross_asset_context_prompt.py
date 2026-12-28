@@ -40,7 +40,7 @@ _MAX_ABS_NUMERIC = 1e15
 # fixed whitelist BEFORE interpolation, so nothing untrusted can appear
 # before the BEGIN_UNTRUSTED sentinel (mirrors the CrossAssetContext schema).
 _VALID_RISK_APPETITES = frozenset({"risk_on", "neutral", "risk_off", "unknown"})
-_VALID_PROMPT_MARKETS = frozenset({"cn", "hk", "us", "jp", "kr", "tw", "au"})
+_VALID_PROMPT_MARKETS = frozenset({"cn", "hk", "us", "jp", "kr", "tw", "au", "id", "crypto"})
 _TRADE_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _CONTRACT_MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 _SYMBOL_PATTERN = re.compile(r"^[A-Za-z0-9.=_\-^]{1,24}$")
@@ -79,8 +79,8 @@ _RISK_APPETITE_LABELS_EN = {
     "unknown": "unknown (insufficient signal)",
 }
 
-_MARKET_LABELS_ZH = {"cn": "A股", "hk": "港股", "us": "美股", "jp": "日股", "kr": "韩股", "tw": "台股", "au": "澳股"}
-_MARKET_LABELS_EN = {"cn": "A-share", "hk": "HK", "us": "US", "jp": "Japan", "kr": "Korea", "tw": "Taiwan", "au": "Australia ASX"}
+_MARKET_LABELS_ZH = {"cn": "A股", "hk": "港股", "us": "美股", "jp": "日股", "kr": "韩股", "tw": "台股", "au": "澳股", "id": "印尼股", "crypto": "加密货币"}
+_MARKET_LABELS_EN = {"cn": "A-share", "hk": "HK", "us": "US", "jp": "Japan", "kr": "Korea", "tw": "Taiwan", "au": "Australia ASX", "id": "Indonesia IDX", "crypto": "Crypto"}
 
 # Stable commodity order and whitelisted presentation dictionaries (Issue #2823)
 _COMMODITY_ORDER = ("COPPER", "GOLD", "SILVER", "CRUDE_OIL")

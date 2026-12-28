@@ -23,6 +23,7 @@ from src.services.decision_profile_policy import (
 )
 from src.services.decision_signal_data_quality import normalize_decision_signal_data_quality
 from src.services.decision_signal_service import DecisionSignalService
+from src.services.market_symbol_utils import YAHOO_ONLY_MARKETS, get_suffix_market
 from src.storage import AnalysisHistory, DatabaseManager
 from src.utils.data_processing import parse_json_field
 from src.utils.sniper_points import find_sniper_points, parse_sniper_value
@@ -321,6 +322,8 @@ def _infer_market(code: str) -> Optional[str]:
         return "jp"
     if text.endswith((".KS", ".KQ")):
         return "kr"
+    if (suffix_market := get_suffix_market(text)) in YAHOO_ONLY_MARKETS:
+        return suffix_market
     if text.endswith((".TW", ".TWO")):
         return "tw"
     if text.isdigit() and len(text) == 6:

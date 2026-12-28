@@ -569,7 +569,7 @@ def _coarse_market_group(stock_code: Any, resolved_identity: Any = None) -> str:
         market = str(getattr(resolved_identity, "market", "") or "").strip().upper()
         if market in {"CN", "A_SHARE"}:
             return "A_SHARE"
-        if market in {"HK", "US", "JP", "KR", "TW"}:
+        if market in {"HK", "US", "JP", "KR", "TW", "ID", "CRYPTO"}:
             return market
 
     if not isinstance(stock_code, str):
@@ -583,6 +583,10 @@ def _coarse_market_group(stock_code: Any, resolved_identity: Any = None) -> str:
         return "HK"
     if raw.endswith((".SH", ".SZ", ".BJ", ".SS")) or (raw.isdigit() and len(raw) == 6):
         return "A_SHARE"
+    if raw.endswith(".JK"):
+        return "ID"
+    if re.fullmatch(r"[A-Z0-9]{2,15}-USDT?", raw):
+        return "CRYPTO"
     if raw.endswith(".T"):
         return "JP"
     if raw.endswith((".KS", ".KQ")):

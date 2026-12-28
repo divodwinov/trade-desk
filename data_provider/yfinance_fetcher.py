@@ -36,7 +36,12 @@ from .base import BaseFetcher, DataFetchError, STANDARD_COLUMNS, _is_hk_market, 
 from .realtime_types import UnifiedRealtimeQuote, RealtimeSource
 from .us_index_mapping import get_us_index_yf_symbol, get_us_stock_yf_symbol, is_us_stock_code
 from .yfinance_fundamental_adapter import _safe_float
-from src.services.market_symbol_utils import get_suffix_market, is_suffix_market_symbol
+from src.services.market_symbol_utils import (
+    YAHOO_ONLY_MARKETS,
+    get_suffix_market,
+    is_suffix_market_symbol,
+    normalize_suffix_market_symbol,
+)
 
 # 可选导入本地股票映射补丁，若缺失则使用空字典兜底
 try:
@@ -142,9 +147,10 @@ class YfinanceFetcher(BaseFetcher):
             return yf_symbol
 
         # 日股/韩股/台股 MVP：显式 Yahoo Finance suffix-only 代码，原样传给 Yahoo。
-        if is_suffix_market_symbol(code):
-            logger.debug(f"Identified as offshore Yahoo suffix symbol: {code}")
-            return code
+        suffix_symbol = normalize_suffix_market_symbol(code)
+        if suffix_symbol:
+            logger.debug(f"Identified as offshore Yahoo suffix symbol: {suffix_symbol}")
+            return suffix_symbol
 
         # 港股：hk前缀 -> .HK后缀
         if code.startswith('HK'):
@@ -945,7 +951,7 @@ class YfinanceFetcher(BaseFetcher):
             or _is_hk_market(stock_code)
             or self._is_jp_kr_suffix_stock(stock_code)
             or self._is_tw_suffix_stock(stock_code)
-            or is_suffix_market_symbol(stock_code, "au")
+            or get_suffix_market(stock_code) in YAHOO_ONLY_MARKETS
         ):
             logger.debug(f"[Yfinance] {stock_code} is not a supported US, HK, or JP/KR/TW symbol, skipping")
             return None

@@ -124,6 +124,7 @@ from src.schemas.decision_scale import (
 )
 from src.schemas.report_schema import AnalysisReportSchema
 from src.market_context import detect_market, get_market_role, get_market_guidelines
+from src.services.market_symbol_utils import YAHOO_ONLY_MARKETS
 from src.services.daily_market_context import format_daily_market_context_prompt_section
 from src.cross_asset_context_prompt import format_cross_asset_context_prompt_section
 from src.market_phase_prompt import format_market_phase_prompt_section
@@ -692,6 +693,8 @@ _UNCOVERED_CAPITAL_FLOW_MARKETS = {
     "kr",
     "tw",
     "au",
+    "id",
+    "crypto",
 }
 
 
@@ -5066,7 +5069,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                 result = self._parse_response(response_text, code, name)
                 result.raw_response = response_text
                 result.search_performed = bool(news_context)
-                result.market_snapshot = self._build_market_snapshot(context)
+                result.market_snapshot = self._build_market_snapshot(context, report_language)
                 result.model_used = model_used
                 result.report_language = report_language
                 normalize_chip_structure_availability(result, context.get("chip"))
@@ -5198,7 +5201,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         quote_currency = str(quote_metadata.get('currency') or '').strip()
         if quote_currency:
             price_unit = f" {quote_currency}"
-        elif detect_market(code) == 'au':
+        elif detect_market(code) in YAHOO_ONLY_MARKETS:
             price_unit = ""  # Missing quote currency is not a CNY/yuan quote.
         quote_rows = [
             f"| {close_price_label} | {today.get('close', 'N/A')}{price_unit} |",
@@ -5214,7 +5217,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         quote_rows.extend(
             [
                 f"| {pct_chg_label} | {today.get('pct_chg', 'N/A')}% |",
-                f"| {volume_label} | {self._format_volume(today.get('volume'), report_language)} |",
+                f"| {volume_label} | {self._format_volume(today.get('volume'), report_language, code)} |",
                 f"| {amount_label} | {self._format_amount(today.get('amount'), report_language)} |",
             ]
         )
@@ -5992,10 +5995,20 @@ Output the complete Decision Dashboard in JSON format."""
         
         return prompt
     
-    def _format_volume(self, volume: Optional[float], report_language: str = "zh") -> str:
+    def _format_volume(
+        self,
+        volume: Optional[float],
+        report_language: str = "zh",
+        code: Optional[str] = None,
+    ) -> str:
         """格式化成交量显示"""
         if volume is None:
             return 'N/A'
+        if code and detect_market(code) == "crypto":
+            # Yahoo reports coin volume as traded USD, not as a number of coins or shares.
+            if normalize_report_language(report_language) in ("en", "ko"):
+                return f"{self._format_scaled_number_en(volume)} USD"
+            return f"{volume / 1e8:.2f} 亿美元" if volume >= 1e8 else f"{volume / 1e4:.2f} 万美元"
         if normalize_report_language(report_language) in ("en", "ko"):
             return f"{self._format_scaled_number_en(volume)} shares"
         if volume >= 1e8:
@@ -6047,7 +6060,11 @@ Output the complete Decision Dashboard in JSON format."""
         except (TypeError, ValueError):
             return 'N/A'
 
-    def _build_market_snapshot(self, context: Dict[str, Any]) -> Dict[str, Any]:
+    def _build_market_snapshot(
+        self,
+        context: Dict[str, Any],
+        report_language: str = "zh",
+    ) -> Dict[str, Any]:
         """构建当日行情快照（展示用）"""
         today = context.get('today', {}) or {}
         realtime = context.get('realtime', {}) or {}
@@ -6093,8 +6110,8 @@ Output the complete Decision Dashboard in JSON format."""
             "pct_chg": self._format_percent(today.get('pct_chg')),
             "change_amount": self._format_price(change_amount),
             "amplitude": self._format_percent(amplitude),
-            "volume": self._format_volume(today.get('volume')),
-            "amount": self._format_amount(today.get('amount')),
+            "volume": self._format_volume(today.get('volume'), report_language, context.get('code')),
+            "amount": self._format_amount(today.get('amount'), report_language),
         }
 
         rt_ineligible = bool(

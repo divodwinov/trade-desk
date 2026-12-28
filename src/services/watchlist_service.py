@@ -7,7 +7,11 @@ from typing import Callable, TypeVar
 
 from data_provider.base import normalize_stock_code
 from data_provider.us_index_mapping import normalize_us_hyphen_symbol
-from src.services.market_symbol_utils import is_suffix_market_symbol
+from src.services.market_symbol_utils import (
+    YAHOO_ONLY_MARKETS,
+    get_suffix_market,
+    normalize_suffix_market_symbol,
+)
 from src.services.stock_list_parser import ParseStatus, parse_analysis_target
 from src.services.system_config_service import ConfigConflictError, SystemConfigService
 
@@ -52,8 +56,8 @@ def validate_watchlist_code(
         raise ValueError("股票代码不能为空")
     if _STOCK_CODE_RE.fullmatch(stripped):
         return stripped
-    if is_suffix_market_symbol(stripped, "au"):
-        return stripped.upper()
+    if get_suffix_market(stripped) in YAHOO_ONLY_MARKETS:
+        return normalize_suffix_market_symbol(stripped)
     us_symbol = normalize_us_hyphen_symbol(stripped)
     if us_symbol:
         return us_symbol

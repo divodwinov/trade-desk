@@ -8,6 +8,7 @@ without introducing import cycles.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Optional
 
@@ -37,6 +38,8 @@ _SUFFIX_MARKET_SPECS: tuple[SuffixMarketSpec, ...] = (
     # Taiwan support mirrors the same suffix-only pattern; keep it here so the
     # shared helpers stay complete for all yfinance-only offshore markets.
     SuffixMarketSpec("tw", ("TW", "TWO"), (4, 5, 6)),
+    # Indonesia (IDX): four letters, plus longer warrant/rights codes.
+    SuffixMarketSpec("id", ("JK",), (4, 5, 6, 7), alphanumeric=True),
 )
 
 _MARKET_TO_SPEC = {spec.market: spec for spec in _SUFFIX_MARKET_SPECS}
@@ -45,6 +48,23 @@ _SUFFIX_TO_SPEC = {
     for spec in _SUFFIX_MARKET_SPECS
     for suffix in spec.suffixes
 }
+
+
+# Crypto is quoted against the dollar as ``BASE-USD``. Yahoo appends a numeric id
+# to clashing tickers (``SUI20947-USD``), hence digits in the base. ``-USDT`` is
+# accepted as input and folded to ``-USD``, the only form Yahoo serves.
+_CRYPTO_PAIR_RE = re.compile(r"([A-Z0-9]{2,15})-USDT?")
+
+# Markets served by Yahoo Finance alone. Other sources would misread these codes
+# as mainland or US tickers, so callers must not fall through to them.
+YAHOO_ONLY_MARKETS = frozenset({"au", "id", "crypto"})
+
+
+def normalize_crypto_symbol(stock_code: str) -> Optional[str]:
+    """Return the ``BASE-USD`` form of a crypto pair, or None for anything else."""
+
+    match = _CRYPTO_PAIR_RE.fullmatch((stock_code or "").strip().upper())
+    return f"{match.group(1)}-USD" if match else None
 
 
 def split_suffix_symbol(stock_code: str) -> tuple[str, str] | None:
@@ -80,8 +100,10 @@ def base_matches_suffix_spec(base: str, spec: SuffixMarketSpec) -> bool:
 
 
 def get_suffix_market(stock_code: str) -> Optional[str]:
-    """Return jp/kr/tw for supported suffix-only Yahoo symbols, else None."""
+    """Return the market of a supported suffix-only Yahoo symbol, else None."""
 
+    if normalize_crypto_symbol(stock_code) is not None:
+        return "crypto"
     parts = split_suffix_symbol(stock_code)
     if parts is None:
         return None
@@ -118,6 +140,9 @@ def is_tw_suffix_symbol(stock_code: str) -> bool:
 def normalize_suffix_market_symbol(stock_code: str) -> Optional[str]:
     """Normalize supported suffix-only symbols to upper-case Yahoo form."""
 
+    crypto_symbol = normalize_crypto_symbol(stock_code)
+    if crypto_symbol is not None:
+        return crypto_symbol
     parts = split_suffix_symbol(stock_code)
     if parts is None:
         return None

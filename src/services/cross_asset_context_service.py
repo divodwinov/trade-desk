@@ -68,6 +68,8 @@ _MARKET_LABELS = {
     "kr": "韩股",
     "tw": "台股",
     "au": "澳股",
+    "id": "印尼股",
+    "crypto": "加密货币",
 }
 _VALID_MARKETS = frozenset(_MARKET_LABELS)
 

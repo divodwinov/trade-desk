@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 
 from data_provider.us_index_mapping import get_us_stock_yf_symbol, normalize_us_hyphen_symbol
 from src.config import get_config, resolve_news_window_days
-from src.formatters import markdown_to_plain_text
+from src.formatters import markdown_to_plain_text, metric_or_na
 from src.data.stock_index_loader import resolve_index_stock_code
 from src.services.stock_code_utils import resolve_daily_stock_identity
 from src.report_language import (
@@ -1771,8 +1771,8 @@ class HistoryService:
             # 量能分析
             if vol_data:
                 report_lines.extend([
-                    f"**{labels['volume_label']}**: {labels['volume_ratio_label']} {vol_data.get('volume_ratio', 'N/A')} "
-                    f"({vol_data.get('volume_status', '')}) | {labels['turnover_rate_label']} {vol_data.get('turnover_rate', 'N/A')}%",
+                    f"**{labels['volume_label']}**: {labels['volume_ratio_label']} {metric_or_na(vol_data.get('volume_ratio'))} "
+                    f"({vol_data.get('volume_status', '')}) | {labels['turnover_rate_label']} {metric_or_na(vol_data.get('turnover_rate'), '%')}",
                     f"💡 *{vol_data.get('volume_meaning', '')}*",
                     "",
                 ])

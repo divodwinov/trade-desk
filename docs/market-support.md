@@ -161,3 +161,10 @@ Portfolio 允许 JP/KR 账户、交易和持仓快照进入现有链路，但会
 - 澳股使用 Yahoo 后缀 `.AX`（如 `BHP.AX`、`A2M.AX`、`A200.AX`），市场标识为 `au`；裸代码不会自动当作澳股。
 - 个股分析、Portfolio（partial valuation）、决策信号市场筛选与大盘复盘（S&P/ASX 200 与 All Ordinaries）均接受 `au`；`MARKET_REVIEW_REGION=au` 或 `cn,au` 等子集可用，`both` 覆盖七个市场 `cn,hk,us,jp,kr,tw,au`。
 - 不放开 Market Light 告警，不提供市场宽度、资金流或板块排行。数据、日历与限制详见 [澳大利亚 ASX 市场支持](asx_support.md)。
+
+## 印度尼西亚 IDX（市场 `id`）与加密货币（市场 `crypto`）
+
+- IDX 股票使用 Yahoo `.JK` 后缀（如 `BBCA.JK`），归入市场 `id`，以 IDR 计价，使用 `XIDX` 日历与 `Asia/Jakarta` 时区。加密货币使用 Yahoo 交易对（如 `BTC-USD`；`BTC-USDT` 归一为 `BTC-USD`），归入市场 `crypto`，以 USD 计价，全年无休，日线在 00:00 UTC 切换。
+- 在 Web 首页搜索框直接输入裸代码（`BBCA`、`BTC`）时，若其收录于 `apps/dsa-web/src/data/localAssets.json`，会解析为对应的 IDX 股票或加密货币；同名美股仍可从联想列表中选择。后端不会自动映射裸代码。
+- 两个市场仅使用 Yahoo Finance 数据；无数据时直接失败，不回退到其他数据源。Yahoo 的加密货币成交量以 USD 计。
+- 加密货币没有公司基本面（`not_supported`）。`id` 与 `crypto` 不支持资金流、筹码分布、板块榜单与大盘复盘，`both` 也不包含它们。

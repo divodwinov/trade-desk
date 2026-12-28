@@ -33,7 +33,7 @@ class _ProviderDefinition:
             for markets in self.dataset_markets.values()
             for market in markets
         }
-        preferred_order = ("cn", "hk", "us", "jp", "kr", "tw", "au")
+        preferred_order = ("cn", "hk", "us", "jp", "kr", "tw", "au", "id", "crypto")
         return tuple(market for market in preferred_order if market in supported)
 
 
@@ -77,11 +77,11 @@ _PROVIDER_DEFINITIONS: Sequence[_ProviderDefinition] = (
         label="YFinance",
         fetcher_name="YfinanceFetcher",
         dataset_markets={
-            "quote.realtime": ("hk", "us", "jp", "kr", "tw", "au"),
-            "kline.daily": ("cn", "hk", "us", "jp", "kr", "tw", "au"),
+            "quote.realtime": ("hk", "us", "jp", "kr", "tw", "au", "id", "crypto"),
+            "kline.daily": ("cn", "hk", "us", "jp", "kr", "tw", "au", "id", "crypto"),
             "index.daily": ("cn", "us"),
             "market.overview": ("cn", "hk", "us", "jp", "kr", "tw", "au"),
-            "financial.snapshot": ("hk", "us", "jp", "kr", "tw", "au"),
+            "financial.snapshot": ("hk", "us", "jp", "kr", "tw", "au", "id"),
         },
         builtin=True,
     ),
@@ -605,6 +605,8 @@ class DataCapabilityService:
                     "jp": {"providers": ["yfinance"], "warnings": []},
                     "kr": {"providers": ["yfinance"], "warnings": []},
                     "au": {"providers": ["yfinance"], "warnings": []},
+                    "id": {"providers": ["yfinance"], "warnings": []},
+                    "crypto": {"providers": ["yfinance"], "warnings": []},
             "tw": {"providers": ["yfinance"], "warnings": []},
                 },
                 provider_map=provider_map,
@@ -696,7 +698,7 @@ class DataCapabilityService:
             },
             **{
                 market: generic_market_priority(market)
-                for market in ("jp", "kr", "tw", "au")
+                for market in ("jp", "kr", "tw", "au", "id", "crypto")
             },
         }
 
@@ -732,7 +734,7 @@ class DataCapabilityService:
                 provider_map=provider_map,
                 fetcher_map=fetcher_map,
             )
-            for market in ("cn", "hk", "us", "jp", "kr", "tw", "au")
+            for market in ("cn", "hk", "us", "jp", "kr", "tw", "au", "id", "crypto")
         }
 
     def _index_daily_status_resolver(
@@ -846,6 +848,7 @@ class DataCapabilityService:
             "jp": {"providers": ["yfinance"], "warnings": []},
             "kr": {"providers": ["yfinance"], "warnings": []},
             "au": {"providers": ["yfinance"], "warnings": []},
+            "id": {"providers": ["yfinance"], "warnings": []},
             "tw": {"providers": ["yfinance"], "warnings": []},
         }
 

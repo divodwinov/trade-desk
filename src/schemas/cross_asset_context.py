@@ -48,7 +48,7 @@ CrossAssetWindowState = Literal[
 # The six asset groups of the cross-asset-v1 contract.
 CROSS_ASSET_GROUPS = ("indices", "fx", "rates", "commodities", "crypto", "volatility")
 
-_VALID_MARKETS = frozenset({"cn", "hk", "us", "jp", "kr", "tw", "au"})
+_VALID_MARKETS = frozenset({"cn", "hk", "us", "jp", "kr", "tw", "au", "id", "crypto"})
 _CONTRACT_MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 

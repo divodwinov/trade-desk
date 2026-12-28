@@ -41,7 +41,11 @@ except ImportError:
 MARKET_EXCHANGE = {
     "cn": "XSHG", "hk": "XHKG", "us": "XNYS", "jp": "XTKS",
     "kr": "XKRX", "tw": "XTAI", "au": "XASX",
+    "id": "XIDX", "crypto": "24/7",
 }
+
+# Markets that can be analysed but have no market-review region of their own.
+_MARKETS_WITHOUT_REVIEW = frozenset({"id", "crypto"})
 
 # Market -> IANA timezone for "today"
 MARKET_TIMEZONE = {
@@ -52,6 +56,9 @@ MARKET_TIMEZONE = {
     "kr": "Asia/Seoul",
     "tw": "Asia/Taipei",
     "au": "Australia/Sydney",
+    "id": "Asia/Jakarta",
+    # Crypto daily bars roll over at midnight UTC.
+    "crypto": "UTC",
 }
 
 # P0 market phase baseline (Issue #1386). This is an intentionally small
@@ -71,6 +78,10 @@ _CLOSING_AUCTION_WINDOW_MINUTES = {
     # XASX describes regular trading, not the later ASX closing auction.
     # Do not invent a pre-close auction window from another market's rules.
     "au": 0,
+    # XIDX publishes the 15:50 end of continuous trading; the closing auction
+    # runs to 16:00 (see _daily_session_end).
+    "id": 10,
+    "crypto": 0,
 }
 
 # ASX's published cash-market CSPA ends at 16:11 Sydney time. XASX currently
@@ -142,7 +153,7 @@ def get_market_for_stock(code: str) -> Optional[str]:
     Infer market region for a stock code.
 
     Returns:
-        'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au' | None (unrecognized, fail-open)
+        'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au' | 'id' | 'crypto' | None (unrecognized, fail-open)
     """
     if not code or not isinstance(code, str):
         return None
@@ -256,8 +267,9 @@ def get_market_now(
 def _daily_session_end(market: Optional[str], close: datetime) -> datetime:
     # XHKG publishes the continuous-trading end. Hong Kong's random closing
     # auction ends up to ten minutes later, including on half days.
-    if market == "hk":
-        return close + timedelta(minutes=_CLOSING_AUCTION_WINDOW_MINUTES["hk"])
+    # Jakarta likewise closes with an auction after continuous trading.
+    if market in {"hk", "id"}:
+        return close + timedelta(minutes=_CLOSING_AUCTION_WINDOW_MINUTES[market])
     return close
 
 
@@ -933,7 +945,7 @@ def compute_effective_region(
         '': all relevant markets closed, skip market review
         'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'au': effective subset for today
     """
-    markets = tuple(MARKET_EXCHANGE)
+    markets = tuple(m for m in MARKET_EXCHANGE if m not in _MARKETS_WITHOUT_REVIEW)
     normalized = (config_region or "cn").strip().lower()
     if not normalized:
         normalized = "cn"
