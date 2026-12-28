@@ -1,4 +1,4 @@
-import type { UiTextKey } from '../../i18n/uiText';
+import type { UiLanguage, UiTextKey } from '../../i18n/uiText';
 import type {
   RunFlowEdgeKind,
   RunFlowEventSeverity,
@@ -6,6 +6,7 @@ import type {
   RunFlowNodeKind,
   RunFlowStatus,
 } from '../../types/runFlow';
+import { uiLocale } from '../../i18n/indonesian';
 
 export type RunFlowT = (key: UiTextKey, params?: Record<string, string | number>) => string;
 
@@ -102,7 +103,7 @@ export const formatDuration = (value: number | null | undefined, t: RunFlowT): s
 
 export const formatDateTime = (
   value: string | null | undefined,
-  language: 'zh' | 'en',
+  language: UiLanguage,
   t: RunFlowT,
 ): string => {
   if (!value) {
@@ -112,7 +113,7 @@ export const formatDateTime = (
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleString(language === 'en' ? 'en-US' : 'zh-CN');
+  return date.toLocaleString(uiLocale(language));
 };
 
 export const compactText = (value: string | null | undefined, maxLength = 64): string => {

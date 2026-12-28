@@ -34,13 +34,13 @@ PROJECT_DISPLAY_NAME = "股票智能分析系统"
 DEFAULT_XIAOHONGSHU_QR_PATH = "src/assets/share_image/xiaohongshu_qr.jpg"
 DEFAULT_XIAOHONGSHU_HANDLE = "@霸天土小豆"
 _MARKET_RE = re.compile(
-    r"(?:大盘复盘|市场复盘|market\s+(?:review|recap)|시황\s*리뷰)", re.IGNORECASE
+    r"(?:大盘复盘|市场复盘|market\s+(?:review|recap)|시황\s*리뷰|ulasan\s+pasar)", re.IGNORECASE
 )
 _MARKET_SCOPE_RE = re.compile(
-    r"(?:A股|港股|美股|日股|韩股|台股|澳股|中国\s*A주|미국|홍콩|일본|한국|대만|호주|\b(?:cn|hk|us|jp|kr|tw|au|asx)\b|a[-\s]?share|hong\s+kong|japan|korea|taiwan|australian?|u\.?s\.?)",
+    r"(?:A股|港股|美股|日股|韩股|台股|澳股|中国\s*A주|미국|홍콩|일본|한국|대만|호주|\b(?:cn|hk|us|jp|kr|tw|au|asx)\b|a[-\s]?share|hong\s+kong|japan|korea|taiwan|australian?|u\.?s\.?|jepang|tiongkok|pasar\s+as\b)",
     re.IGNORECASE,
 )
-_DASHBOARD_RE = re.compile(r"(?:决策仪表盘|decision\s+dashboard)", re.IGNORECASE)
+_DASHBOARD_RE = re.compile(r"(?:决策仪表盘|decision\s+dashboard|dasbor\s+keputusan)", re.IGNORECASE)
 _HEADING_RE = re.compile(r"^(#{1,4})\s+(.+?)\s*$", re.MULTILINE)
 _QUOTE_RE = re.compile(r"^\s*>\s+(.+?)\s*$", re.MULTILINE)
 _DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})(?:[ T]\d{2}:\d{2}(?::\d{2})?)?\b")
@@ -93,6 +93,23 @@ _POSTER_TEXT = {
         "disclaimer": "AI-generated for research only; not investment advice. Markets involve risk.",
         "source": "Source",
     },
+    "id": {
+        "brand": "Analisis Saham AI", "stock_subtitle": "Kartu keputusan saham · tesis, level, dan risiko",
+        "market_subtitle": "Ulasan penutupan: indeks, luas pasar, tema, dan risiko", "multi_title": "Ulasan Multi-pasar",
+        "multi_subtitle": "Indeks, tema, dan batas risiko per pasar", "dashboard_subtitle": "Ringkasan Keputusan Multi-saham",
+        "score": "Skor", "confidence": "Keyakinan", "trend": "Tren", "core": "Kesimpulan Inti",
+        "snapshot": "Ringkasan Harga", "execution": "Rencana Eksekusi", "technical": "Acuan Teknikal",
+        "next_watch": "Yang Dipantau Berikutnya", "positive_catalysts": "Katalis Positif", "risk_alerts": "Peringatan Risiko",
+        "catalysts_risks": "Katalis & Risiko", "no_position": "Belum Punya", "holding": "Sudah Punya",
+        "position": "Posisi", "entry": "Masuk", "risk_control": "Kendali Risiko", "position_advice": "Saran Posisi",
+        "market_signal": "Sinyal Pasar", "today_conclusion": "Kesimpulan", "breadth": "Luas Pasar",
+        "dimensions": "Rincian Sinyal", "leaders": "Sektor Terkuat", "laggards": "Sektor Tertinggal",
+        "focus_tag": "Pantau", "avoid_tag": "Hindari", "focus": "Daftar Pantauan Utama", "funds": "Pantauan Aliran Dana",
+        "strategy": "Rencana Sesi Berikutnya", "risks": "Peringatan Risiko", "tagline": "Riset saham jadi lebih mudah dan efisien",
+        "open_source": "Open Source · GitHub", "xiaohongshu": "Xiaohongshu",
+        "disclaimer": "Dibuat AI untuk riset saja; bukan nasihat investasi. Pasar mengandung risiko.",
+        "source": "Sumber",
+    },
     "ko": {
         "brand": "AI 주식 분석", "stock_subtitle": "종목 의사결정 카드 · 결론, 가격대, 리스크",
         "market_subtitle": "지수, 시장 폭, 주도주와 리스크 마감 리뷰", "multi_title": "다중 시장 리뷰",
@@ -137,7 +154,7 @@ _MARKET_LABEL_PATTERNS = (
     (
         "A股",
         re.compile(
-            r"(?:A\s*股|a[-\s]?share|\bcn\s+market\s+(?:review|recap)\b|\bchina\b|중국\s*A주)",
+            r"(?:A\s*股|a[-\s]?share|\bcn\s+market\s+(?:review|recap)\b|\bchina\b|tiongkok|중국\s*A주)",
             re.IGNORECASE,
         ),
     ),
@@ -151,11 +168,11 @@ _MARKET_LABEL_PATTERNS = (
     (
         "美股",
         re.compile(
-            r"(?:美\s*股|\b(?:u\.?s\.?|us)\s+market\s+(?:review|recap)\b|united\s+states|미국)",
+            r"(?:美\s*股|\b(?:u\.?s\.?|us)\s+market\s+(?:review|recap)\b|united\s+states|\bpasar\s+as\b|미국)",
             re.IGNORECASE,
         ),
     ),
-    ("日股", re.compile(r"(?:日\s*股|japan|일본)", re.IGNORECASE)),
+    ("日股", re.compile(r"(?:日\s*股|japan|jepang|일본)", re.IGNORECASE)),
     ("韩股", re.compile(r"(?:韩\s*股|korea|한국)", re.IGNORECASE)),
     ("台股", re.compile(r"(?:台\s*股|臺\s*股|taiwan|대만)", re.IGNORECASE)),
     ("澳股", re.compile(r"(?:澳\s*股|澳大利亚|澳洲|australia|\basx\b|호주)", re.IGNORECASE)),
@@ -360,10 +377,14 @@ def _poster_language(
             return "en"
         if normalized.startswith("ko"):
             return "ko"
+        if normalized == "id" or normalized.startswith("id-"):
+            return "id"
         if normalized.startswith("zh"):
             return "zh"
     if re.search(r"[\uac00-\ud7af]", markdown_text or ""):
         return "ko"
+    if re.search(r"(?:kesimpulan inti|ringkasan harga|level tindakan|ulasan pasar|indeks utama)", markdown_text or "", re.IGNORECASE):
+        return "id"
     if re.search(
         r"(?:core conclusion|market snapshot|action levels|market (?:review|recap)|major indices)",
         markdown_text or "",
@@ -380,7 +401,7 @@ def _poster_text(language: str, key: str) -> str:
 def _poster_html_language(language: str) -> str:
     """Map the supported report language, not the market region, to HTML lang."""
 
-    return {"zh": "zh-CN", "en": "en", "ko": "ko"}.get(language, "zh-CN")
+    return {"zh": "zh-CN", "en": "en", "id": "id", "ko": "ko"}.get(language, "zh-CN")
 
 
 def _poster_label(language: str, label: str) -> str:
@@ -389,6 +410,8 @@ def _poster_label(language: str, label: str) -> str:
         return translated
     if language == "en" and label.startswith("观察 "):
         return label.replace("观察 ", "Watch ", 1)
+    if language == "id" and label.startswith("观察 "):
+        return label.replace("观察 ", "Pantau ", 1)
     if language == "ko" and label.startswith("观察 "):
         return label.replace("观察 ", "관찰 ", 1)
     return label
@@ -958,7 +981,38 @@ def _market_segments(markdown_text: str) -> list[MarketSegment]:
     return segments
 
 
+def _indonesian_labels_to_english(markdown_text: str) -> str:
+    """Rewrite Indonesian report labels to English ones so the parsers below can find them.
+
+    Only whole headings, table cells and bold labels are touched, never free text.
+    """
+    from src.report_language import get_report_labels
+
+    indonesian, english = get_report_labels("id"), get_report_labels("en")
+    mapping = {
+        label.lower(): english[key]
+        for key, label in indonesian.items()
+        if key.endswith(("_label", "_heading")) and label != english[key]
+    }
+
+    def swap(match: re.Match) -> str:
+        return f"{match[1]}{mapping.get(match[2].strip().lower(), match[2])}{match[3]}"
+
+    text = re.sub(r"(?m)^(#{1,4}\s+(?:[^\w\s]+\s*)?)(\w.*?)([ \t]*)$", swap, markdown_text)
+    text = re.sub(r"(\|[ \t]*)([^|\n]+?)(?=([ \t]*)\|)", lambda m: f"{m[1]}{mapping.get(m[2].strip().lower(), m[2])}", text)
+    text = re.sub(r"(\*\*(?:[^\w\s*]+\s*)?)(\w[^*\n]*?)([:：]?\*\*)", swap, text)
+    return re.sub(r"\bSkor\b(\s*[:：]?\s*\*{0,2}\d)", r"Score\1", text)
+
+
 def _stock_data(markdown_text: str, generated_on: date) -> StockPoster:
+    if _poster_language(markdown_text) == "id":
+        poster = _stock_data_from_labels(_indonesian_labels_to_english(markdown_text), generated_on)
+        poster.language = "id"
+        return poster
+    return _stock_data_from_labels(markdown_text, generated_on)
+
+
+def _stock_data_from_labels(markdown_text: str, generated_on: date) -> StockPoster:
     headings = _stock_headings(markdown_text)
     if headings:
         name, code = headings[0]
@@ -984,6 +1038,7 @@ def _stock_data(markdown_text: str, generated_on: date) -> StockPoster:
     action_terms = (
         "买入", "加仓", "持有", "观望", "减仓", "卖出", "回避", "警戒",
         "buy", "add", "hold", "watch", "reduce", "sell", "avoid", "alert",
+        "beli", "tambah", "tahan", "pantau", "kurangi", "jual", "hindari", "peringatan",
     )
     action_value = next(
         (
@@ -1293,7 +1348,7 @@ def _stock_data_from_payload(
 def _market_title(markdown_text: str) -> str:
     first_title = next((title for title, _body, _level in _extract_sections(markdown_text)), "")
     language = _poster_language(markdown_text)
-    if language in {"en", "ko"} and _is_market_review_title(first_title):
+    if language in {"en", "ko", "id"} and _is_market_review_title(first_title):
         return first_title
     market = _market_label(first_title)
     if market:
@@ -1693,6 +1748,7 @@ def _market_data_from_payload(
         if any(item.get("source") == BOARD_MOVERS_SAMPLE_SOURCE for item in concept_top + concept_bottom):
             poster.sector_source = {
                 "en": "Eastmoney board-movers sample, ranked by price change.",
+                "id": "Sampel pergerakan sektor Eastmoney, diurutkan menurut perubahan harga.",
                 "ko": "이스트머니 업종·테마 변동 표본을 등락률순으로 정렬했습니다.",
             }.get(poster.language, "东方财富板块异动样本，按涨跌幅排序。")
     else:

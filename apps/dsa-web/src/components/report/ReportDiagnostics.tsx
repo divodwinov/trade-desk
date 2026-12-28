@@ -13,6 +13,7 @@ import type {
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { normalizeReportLanguage } from '../../utils/reportLanguage';
 import { Badge, Button, Card, StatusDot } from '../common';
+import { withIndonesian } from '../../i18n/indonesian';
 
 interface ReportDiagnosticsProps {
   recordId?: number;
@@ -33,7 +34,7 @@ const COMPONENT_ORDER = [
   'history',
 ];
 
-const TEXT = {
+const TEXT = withIndonesian({
   zh: {
     eyebrow: '运行诊断',
     title: '运行状态',
@@ -127,7 +128,7 @@ const TEXT = {
       skipped: '건너뜀',
     },
   },
-} as const;
+} as const);
 
 const OVERALL_STATUS_STYLE: Record<RunDiagnosticStatus, { variant: BadgeVariant; tone: StatusTone }> = {
   normal: { variant: 'success', tone: 'success' },

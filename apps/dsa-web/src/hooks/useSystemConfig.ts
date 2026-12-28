@@ -16,6 +16,7 @@ import type {
 } from '../types/systemConfig';
 import { resolveActiveUiLanguage } from '../utils/format';
 import { serializeStockListValue } from '../utils/stockList';
+import { enText } from '../i18n/indonesian';
 
 type ToastState = {
   type: 'success';
@@ -102,19 +103,19 @@ export function useSystemConfig() {
     if (!toastNotice) {
       return null;
     }
-    const isEn = activeLanguage === 'en';
+    const isEn = activeLanguage !== 'zh';
     if (toastNotice.kind === 'no_changes') {
-      return { type: 'success', message: isEn ? 'No unsaved changes.' : '当前没有可保存的修改。' };
+      return { type: 'success', message: isEn ? enText(activeLanguage, 'No unsaved changes.') : '当前没有可保存的修改。' };
     }
     if (toastNotice.kind === 'updated') {
       const warningText = toastNotice.warnings.length > 0
         ? isEn
-          ? `; Warnings: ${toastNotice.warnings.join('; ')}`
+          ? enText(activeLanguage, '; Warnings: {warnings}', { warnings: toastNotice.warnings.join('; ') })
           : `；警告：${toastNotice.warnings.join('；')}`
         : '';
       return {
         type: 'success',
-        message: isEn ? `Settings updated${warningText}` : `配置已更新${warningText}`,
+        message: isEn ? `${enText(activeLanguage, 'Settings updated')}${warningText}` : `配置已更新${warningText}`,
       };
     }
     return { type: 'error', error: localizeParsedApiError(toastNotice.error, activeLanguage) };
@@ -413,11 +414,12 @@ export function useSystemConfig() {
   }, [dirtyKeys, draftValues, serverItemByKey]);
 
   const save = useCallback(async (changedItems?: SystemConfigUpdateItem[]): Promise<SaveResult> => {
-    const startIsEn = resolveActiveUiLanguage() === 'en';
+    const startLanguage = resolveActiveUiLanguage();
+    const startIsEn = startLanguage !== 'zh';
     if (saveInFlightRef.current) {
       return {
         success: false,
-        message: startIsEn ? 'Configuration save already in progress' : '配置保存进行中',
+        message: startIsEn ? enText(startLanguage, 'Configuration save already in progress') : '配置保存进行中',
       };
     }
 
@@ -426,12 +428,12 @@ export function useSystemConfig() {
 
     if (!explicitItems.length && !hasDirty) {
       setToastNotice({ kind: 'no_changes' });
-      return { success: true, message: startIsEn ? 'No unsaved changes' : '当前没有可保存的修改' };
+      return { success: true, message: startIsEn ? enText(startLanguage, 'No unsaved changes') : '当前没有可保存的修改' };
     }
 
     if (!resolvedChangedItems.length) {
       setToastNotice({ kind: 'no_changes' });
-      return { success: true, message: startIsEn ? 'No unsaved changes' : '当前没有可保存的修改' };
+      return { success: true, message: startIsEn ? enText(startLanguage, 'No unsaved changes') : '当前没有可保存的修改' };
     }
 
     lastFailedSaveItemsRef.current = explicitItems.length > 0 ? [...explicitItems] : null;
@@ -449,14 +451,14 @@ export function useSystemConfig() {
       setValidationIssues(validateResult.issues || []);
 
       if (!validateResult.valid) {
-        const currentIsEn = resolveActiveUiLanguage() === 'en';
+        const currentIsEn = resolveActiveUiLanguage() !== 'zh';
         setSaveErrorState(createLocalizedParsedApiError((lang) => {
-          const isEn = lang === 'en';
+          const isEn = lang !== 'zh';
           return createParsedApiError({
-            title: isEn ? 'Configuration validation failed' : '配置校验未通过',
-            message: isEn ? 'Fix the form errors before saving.' : '请先修正表单错误后再保存。',
+            title: isEn ? enText(lang, 'Configuration validation failed') : '配置校验未通过',
+            message: isEn ? enText(lang, 'Fix the form errors before saving.') : '请先修正表单错误后再保存。',
             rawMessage: isEn
-              ? 'Configuration validation failed. Fix the form errors before saving.'
+              ? enText(lang, 'Configuration validation failed. Fix the form errors before saving.')
               : '配置校验未通过，请先修正表单错误。',
             category: 'http_error',
           });
@@ -464,7 +466,7 @@ export function useSystemConfig() {
         setRetryAction('save');
         return {
           success: false,
-          message: currentIsEn ? 'Configuration validation failed' : '配置校验未通过',
+          message: currentIsEn ? enText(resolveActiveUiLanguage(), 'Configuration validation failed') : '配置校验未通过',
           issues: validateResult.issues,
         };
       }
@@ -505,9 +507,9 @@ export function useSystemConfig() {
       return { success: true };
     } catch (error: unknown) {
       const currentLanguage = resolveActiveUiLanguage();
-      const currentIsEn = currentLanguage === 'en';
+      const currentIsEn = currentLanguage !== 'zh';
       if (!mountedRef.current) {
-        return { success: false, message: currentIsEn ? 'Save failed' : '保存失败' };
+        return { success: false, message: currentIsEn ? enText(currentLanguage, 'Save failed') : '保存失败' };
       }
 
       let resolvedError: ParsedApiError;
@@ -521,16 +523,16 @@ export function useSystemConfig() {
         const baseParsedError = error.parsedError ?? getParsedApiError(error, currentLanguage);
         resolvedError = createLocalizedParsedApiError((lang) => {
           const localizedBase = localizeParsedApiError(baseParsedError, lang);
-          const isEn = lang === 'en';
+          const isEn = lang !== 'zh';
           const detailMessage = localizedBase.message || error.message;
           const enSuffix = detailMessage.endsWith('.')
-            ? ' Please reload settings first.'
-            : '. Please reload settings first.';
+            ? ` ${enText(lang, 'Please reload settings first.')}`
+            : `. ${enText(lang, 'Please reload settings first.')}`;
           const zhSuffix = detailMessage.endsWith('。')
             ? '请先重新加载配置。'
             : '，请先重新加载配置。';
           return createParsedApiError({
-            title: isEn ? 'Configuration version conflict' : '配置版本冲突',
+            title: isEn ? enText(lang, 'Configuration version conflict') : '配置版本冲突',
             message: isEn ? `${detailMessage}${enSuffix}` : `${detailMessage}${zhSuffix}`,
             rawMessage: localizedBase.rawMessage,
             status: localizedBase.status,
@@ -546,7 +548,7 @@ export function useSystemConfig() {
       setRetryAction('save');
       return {
         success: false,
-        message: currentIsEn ? 'Save failed' : '保存失败',
+        message: currentIsEn ? enText(currentLanguage, 'Save failed') : '保存失败',
         ...(error instanceof SystemConfigValidationError ? { issues: error.issues } : {}),
       };
     } finally {

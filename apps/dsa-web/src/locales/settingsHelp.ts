@@ -1,3 +1,4 @@
+import { enText } from '../i18n/indonesian';
 import type { SystemConfigDocLink } from '../types/systemConfig';
 
 export interface SettingsHelpContent {
@@ -2784,8 +2785,13 @@ const settingsHelpEnUS: SettingsHelpMap = {
   },
 };
 
+/** Field help is written in Chinese and English only; every other UI language reads the English text. */
+function usesEnglishHelp(locale?: string | null): boolean {
+  return Boolean(locale && !locale.toLowerCase().startsWith('zh'));
+}
+
 function getPreferredHelpMap(locale?: string | null): SettingsHelpMap {
-  if (locale?.toLowerCase().startsWith('en')) {
+  if (usesEnglishHelp(locale)) {
     return settingsHelpEnUS;
   }
   return settingsHelpZhCN;
@@ -2807,7 +2813,7 @@ export function getSettingsHelpContent(
 
   if (fallbackDescription) {
     return {
-      title: locale?.toLowerCase().startsWith('en') ? 'Configuration help' : '配置说明',
+      title: usesEnglishHelp(locale) ? enText(locale, 'Configuration help') : '配置说明',
       summary: fallbackDescription,
     };
   }

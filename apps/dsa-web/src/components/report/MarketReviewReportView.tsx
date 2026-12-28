@@ -16,6 +16,7 @@ import { Card } from '../common';
 import { Tooltip } from '../common/Tooltip';
 import { ReportMarkdownBody } from './ReportMarkdownBody';
 import { ShareImageButton } from './ShareImageButton';
+import { withIndonesian } from '../../i18n/indonesian';
 
 interface MarketReviewReportViewProps {
   report?: AnalysisReport;
@@ -407,7 +408,7 @@ const MARKET_REVIEW_TEXT: Record<ReportLanguage, {
   catalystDirection: Record<string, string>;
   digestedLabel: string;
   notDigestedLabel: string;
-}> = {
+}> = withIndonesian({
   zh: {
     fullReview: '复盘正文',
     overview: '复盘概览',
@@ -528,7 +529,7 @@ const MARKET_REVIEW_TEXT: Record<ReportLanguage, {
     digestedLabel: '소화됨',
     notDigestedLabel: '미소화',
   },
-};
+});
 
 const formatRankingChange = (value: unknown): string => {
   const numeric = typeof value === 'number' ? value : Number(String(value ?? '').replace(/%$/, ''));

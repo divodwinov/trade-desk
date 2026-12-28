@@ -222,8 +222,11 @@ class AgentChatSessionService:
             confirm = False
             from src.report_language import normalize_report_language
 
-            if normalize_report_language((context or {}).get("report_language") or getattr(config, "report_language", "zh")) == "en":
+            reply_language = normalize_report_language((context or {}).get("report_language") or getattr(config, "report_language", "zh"))
+            if reply_language == "en":
                 clarification = "The discussion target is not confirmed. Please provide the complete stock or index code."
+            elif reply_language == "id":
+                clarification = "Saham yang dibahas belum jelas. Tulis kode saham atau indeks secara lengkap."
         allowed = []
         if active is not None:
             allowed.append(_identity(active))

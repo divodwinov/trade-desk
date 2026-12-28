@@ -30,14 +30,14 @@ _ACTION_VALUES = set(get_args(DecisionAction))
 _NON_STOCK_REPORT_TYPES = {"market_review"}
 
 _ACTION_LABELS: Dict[str, Dict[str, str]] = {
-    "buy": {"zh": "买入", "en": "Buy", "ko": "매수"},
-    "add": {"zh": "加仓", "en": "Add", "ko": "추가 매수"},
-    "hold": {"zh": "持有", "en": "Hold", "ko": "보유"},
-    "reduce": {"zh": "减仓", "en": "Reduce", "ko": "비중축소"},
-    "sell": {"zh": "卖出", "en": "Sell", "ko": "매도"},
-    "watch": {"zh": "观望", "en": "Watch", "ko": "관망"},
-    "avoid": {"zh": "回避", "en": "Avoid", "ko": "회피"},
-    "alert": {"zh": "预警", "en": "Alert", "ko": "경고"},
+    "buy": {"zh": "买入", "en": "Buy", "id": "Beli", "ko": "매수"},
+    "add": {"zh": "加仓", "en": "Add", "id": "Tambah", "ko": "추가 매수"},
+    "hold": {"zh": "持有", "en": "Hold", "id": "Tahan", "ko": "보유"},
+    "reduce": {"zh": "减仓", "en": "Reduce", "id": "Kurangi", "ko": "비중축소"},
+    "sell": {"zh": "卖出", "en": "Sell", "id": "Jual", "ko": "매도"},
+    "watch": {"zh": "观望", "en": "Watch", "id": "Pantau", "ko": "관망"},
+    "avoid": {"zh": "回避", "en": "Avoid", "id": "Hindari", "ko": "회피"},
+    "alert": {"zh": "预警", "en": "Alert", "id": "Peringatan", "ko": "경고"},
 }
 
 _EXPLICIT_ALIASES: Dict[str, DecisionAction] = {
@@ -58,6 +58,7 @@ _ACTION_PHRASES: Dict[DecisionAction, tuple[str, ...]] = {
         "回避",
         "规避",
         "avoid",
+        "hindari",
     ),
     "alert": (
         "风险预警",
@@ -65,6 +66,9 @@ _ACTION_PHRASES: Dict[DecisionAction, tuple[str, ...]] = {
         "risk alert",
         "警惕",
         "alert",
+        "peringatan risiko",
+        "waspada",
+        "peringatan",
     ),
     "buy": (
         "强烈买入",
@@ -74,29 +78,38 @@ _ACTION_PHRASES: Dict[DecisionAction, tuple[str, ...]] = {
         "布局",
         "建仓",
         "buy",
+        "sangat beli",
+        "beli",
     ),
     "add": (
         "加仓",
         "增持",
         "accumulate",
         "add",
+        "tambah posisi",
+        "tambah",
     ),
     "hold": (
         "持有观察",
         "洗盘观察",
         "持有",
         "hold",
+        "tahan",
+        "pertahankan",
     ),
     "watch": (
         "观望",
         "等待",
         "wait",
         "watch",
+        "pantau",
+        "tunggu",
     ),
     "reduce": (
         "减仓",
         "trim",
         "reduce",
+        "kurangi",
     ),
     "sell": (
         "强烈卖出",
@@ -105,6 +118,8 @@ _ACTION_PHRASES: Dict[DecisionAction, tuple[str, ...]] = {
         "卖出",
         "清仓",
         "sell",
+        "sangat jual",
+        "jual",
     ),
 }
 
@@ -225,6 +240,30 @@ _NEGATED_ACTION_PHRASES: Dict[DecisionAction, tuple[str, ...]] = {
     ),
 }
 
+_INDONESIAN_NEGATIONS = (
+    "jangan",
+    "tidak",
+    "tidak perlu",
+    "tidak disarankan",
+    "belum perlu",
+    "belum saatnya",
+    "belum",
+    "bukan saatnya",
+    "hindari",
+    "jangan langsung",
+    "jangan segera",
+    "jangan buru buru",
+    "jangan terburu buru",
+    "jangan dulu",
+    "tidak perlu buru buru",
+)
+_NEGATED_ACTION_PHRASES["avoid"] += tuple(f"{negation} beli" for negation in _INDONESIAN_NEGATIONS)
+_NEGATED_ACTION_PHRASES["hold"] += tuple(
+    f"{negation} {action}"
+    for negation in _INDONESIAN_NEGATIONS
+    for action in ("tambah", "jual", "kurangi")
+)
+
 _GUARD_ACTIONS: tuple[DecisionAction, ...] = ("avoid", "alert")
 _ENGLISH_NEGATED_ACTION_TERMS: Dict[DecisionAction, tuple[str, ...]] = {
     "avoid": ("strong buy", "aggressive buy", "buy"),
@@ -296,6 +335,8 @@ def _has_english_avoided_hold_action(text: str) -> bool:
 
 def _has_english_deferred_action(text: str) -> bool:
     terms = "|".join(re.escape(term) for term in _ENGLISH_DEFERRED_ACTION_TERMS)
+    if re.search(r"(?<![a-z0-9_])tunggu\b.*?(?<![a-z0-9_])(?:beli|tambah|jual|kurangi)(?![a-z0-9_])", text):
+        return True
     if re.search(rf"(?<![a-z0-9_])wait(?:ing)?\s+to\s+(?:{terms})(?![a-z0-9_])", text):
         return True
     return bool(

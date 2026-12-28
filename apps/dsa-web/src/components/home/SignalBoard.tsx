@@ -9,6 +9,7 @@ import type { BoardQuote } from '../../hooks/useBoardQuotes';
 import { formatQuoteChange, formatQuotePrice } from '../../utils/quoteFormat';
 import { getMarketTag, MARKET_TAG_LABELS, type MarketTag } from '../../utils/marketTag';
 import { Sparkline } from './Sparkline';
+import { uiLocale } from '../../i18n/indonesian';
 
 type ColumnKey = 'watch' | 'buy' | 'sell' | 'queue';
 
@@ -118,7 +119,7 @@ const SignalCard: React.FC<{
       ) : (
         <div className="signal-card-foot">
           <p>{[card.verdict, score === undefined ? null : t('board.score', { score })].filter(Boolean).join(', ') || t('board.notAnalyzed')}</p>
-          <time dateTime={card.analyzedAt}>{formatStamp(card.analyzedAt, language === 'zh' ? 'zh-CN' : 'en-US')}</time>
+          <time dateTime={card.analyzedAt}>{formatStamp(card.analyzedAt, uiLocale(language))}</time>
         </div>
       )}
     </article>
@@ -189,7 +190,7 @@ export const SignalBoard: React.FC<SignalBoardProps> = ({
   // An empty verdict folds down to a spine so the ones in use get the room.
   const folded = (key: ColumnKey) => visible.length > 0 && !visible.some((card) => card.column === key);
   const tracks = COLUMNS.map(({ key }) => (folded(key) ? '3.25rem' : 'minmax(0, 1fr)')).join(' ');
-  const reviewStamp = formatStamp(marketReview?.createdAt, language === 'zh' ? 'zh-CN' : 'en-US');
+  const reviewStamp = formatStamp(marketReview?.createdAt, uiLocale(language));
 
   return (
     <div className="signal-board-wrap" data-testid="signal-board">

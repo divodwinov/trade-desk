@@ -207,6 +207,13 @@ function extractFirstPriceToken(segment: string): number | null {
   return null;
 }
 
+/** "5.975,00" -> "5975.00", "1.250.000" -> "1250000", "45835,83" -> "45835.83". */
+function plainIndonesianNumbers(text: string): string {
+  return text
+    .replace(/(?<![\d.,A-Za-z])\d{1,3}(?:\.\d{3})+,\d+(?!\d)|(?<![\d.,A-Za-z])\d{1,3}(?:\.\d{3}){2,}(?![\d.])/g, (match) => match.replace(/\./g, '').replace(',', '.'))
+    .replace(/(?<![\d.,A-Za-z])(\d{3,}),(\d{1,2})(?![\d,])/g, '$1.$2');
+}
+
 /**
  * Extract finite positive trading price from strategy strings (e.g. "1480元", "$210.50", "1,480 - 1,500"),
  * while skipping technical-indicator period numbers like MA5/MA10 or pure percentage targets.
@@ -216,7 +223,7 @@ export function parseStrategyPriceLevel(raw?: string | null): number | null {
     return null;
   }
   if (/(?:止损|stop\s*-?\s*loss)[^;；,，]*(?:暂无|不设|没有|无固定|none|no\s+fixed)/iu.test(raw)) return null;
-  const cleaned = raw.replace(/(?<!\d)\d{1,2}，(?=\d{3}\b)/g, match => match.replace('，', ''))
+  const cleaned = plainIndonesianNumbers(raw).replace(/(?<!\d)\d{1,2}，(?=\d{3}\b)/g, match => match.replace('，', ''))
     .replace(/，/g, '\uE000').normalize('NFKC')
     .replace(/(?<![\d.])\d{1,2},\d{3}(?!,\d{3})\b/g, match => match.replace(',', ''))
     .replace(/(?<![\d.])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?=\s*(?:(?:HK|US|NT|AU|A)\$|[$¥₩]|AUD|USD|CNY|HKD|TWD|KRW|JPY|元|美元|美金|港元|港币|港幣|澳元|澳币|日元|新台币|新臺幣|円|원))/giu, match => match.replace(/,/g, ''))

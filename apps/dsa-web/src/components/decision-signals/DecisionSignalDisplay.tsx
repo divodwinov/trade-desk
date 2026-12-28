@@ -26,6 +26,7 @@ import {
   getDecisionSignalMarketPhaseLabel,
   getDecisionSignalPlanQualityLabel,
 } from '../../utils/decisionSignalLabels';
+import { withIndonesian } from '../../i18n/indonesian';
 
 type BadgeVariant = 'default' | 'success' | 'warning' | 'danger' | 'info' | 'history';
 
@@ -58,10 +59,10 @@ const OUTCOME_VARIANTS: Record<DecisionSignalOutcomeValue, BadgeVariant> = {
   neutral: 'warning',
 };
 
-const LOCALE_BY_LANGUAGE: Record<UiLanguage, string> = {
+const LOCALE_BY_LANGUAGE: Record<UiLanguage, string> = withIndonesian({
   zh: 'zh-CN',
   en: 'en-US',
-};
+});
 
 function formatDateTime(value: string | null | undefined, language: UiLanguage): string {
   const date = parseDecisionSignalDate(value);

@@ -1,4 +1,5 @@
 import type { ReportLanguage } from '../types/analysis';
+import { withIndonesian } from '../i18n/indonesian';
 
 export interface QuantChartText {
   windowGroupLabel: string;
@@ -36,7 +37,7 @@ export interface QuantChartText {
   open: string;
 }
 
-const QUANT_CHART_TEXT: Record<ReportLanguage, QuantChartText> = {
+const QUANT_CHART_TEXT: Record<ReportLanguage, QuantChartText> = withIndonesian({
   zh: {
     windowGroupLabel: 'K线窗口周期',
     window20D: '20D',
@@ -142,7 +143,7 @@ const QUANT_CHART_TEXT: Record<ReportLanguage, QuantChartText> = {
     atrPct: 'ATR%',
     open: '시가',
   },
-};
+});
 
 export function getQuantChartText(language: ReportLanguage = 'zh'): QuantChartText {
   return QUANT_CHART_TEXT[language] ?? QUANT_CHART_TEXT.zh;

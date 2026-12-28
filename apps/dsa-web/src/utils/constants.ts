@@ -1,5 +1,6 @@
 import { resolveActiveUiLanguage } from './format';
 import type { UiLanguage } from '../i18n/uiText';
+import { enText } from '../i18n/indonesian';
 
 const configuredApiBaseUrl = import.meta.env.VITE_API_URL?.trim();
 
@@ -64,7 +65,7 @@ export function createBuildIdentifier(buildTimestamp?: string) {
 export function formatWebBuildTime(buildTime?: string, language?: UiLanguage): string {
   const normalized = buildTime?.trim();
   if (!normalized || normalized === UNKNOWN_BUILD_TIME || normalized === UNKNOWN_BUILD_TIME_EN) {
-    return resolveActiveUiLanguage(language) === 'en' ? UNKNOWN_BUILD_TIME_EN : UNKNOWN_BUILD_TIME;
+    return resolveActiveUiLanguage(language) !== 'zh' ? enText(resolveActiveUiLanguage(language), UNKNOWN_BUILD_TIME_EN) : UNKNOWN_BUILD_TIME;
   }
   return normalized;
 }

@@ -5,6 +5,7 @@ import { resolveActiveUiLanguage } from './format';
 import { normalizeStockCode, resolveRegisteredIndexCanonical } from './stockCode';
 import type { RegisteredIndexIdentity } from './stockCode';
 import type { UiLanguage } from '../i18n/uiText';
+import { enText } from '../i18n/indonesian';
 
 export interface ChatFollowUpContext {
   stock_code: string;
@@ -113,8 +114,8 @@ export function buildFollowUpPrompt(
   language?: UiLanguage,
 ): string {
   const displayName = stockName ? `${stockName}(${stockCode})` : stockCode;
-  return resolveActiveUiLanguage(language) === 'en'
-    ? `Please analyze ${displayName} in depth`
+  return resolveActiveUiLanguage(language) !== 'zh'
+    ? enText(resolveActiveUiLanguage(language), 'Please analyze {name} in depth', { name: displayName })
     : `请深入分析 ${displayName}`;
 }
 

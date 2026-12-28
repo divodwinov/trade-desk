@@ -181,7 +181,7 @@ def format_cross_asset_context_prompt_section(
     if not _block_has_content(payload, risk_tags):
         return ""
 
-    if language in ("en", "ko"):
+    if language in ("en", "ko", "id"):
         return _render_en(
             payload,
             language,

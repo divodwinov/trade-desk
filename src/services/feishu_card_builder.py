@@ -159,6 +159,34 @@ def _ui(lang: str) -> Dict[str, str]:
             "hold_tag": "Watch",
             "sell_tag": "Sell",
         }
+    if lang == "id":
+        return {
+            "risk_alerts": "Peringatan Risiko",
+            "battle_levels": "Level Eksekusi",
+            "position": "Posisi & Disiplin",
+            "attribution": "Asal Sinyal",
+            "checklist": "Daftar Periksa",
+            "details_panel": "Lihat Detail Lengkap (Syarat Terpenuhi · Teknikal · Keuangan · Kabar)",
+            "market_details_panel": "Lihat Ulasan Sesi",
+            "leading": "Terkuat ",
+            "lagging": "Tertinggal ",
+            "open_web": "Buka Dashboard Web",
+            "score": "Skor",
+            "pos_prefix": "Posisi",
+            "bull": "Bull",
+            "bear": "Bear",
+            "no_pos": "Belum Punya",
+            "has_pos": "Sudah Punya",
+            "entry": "Masuk",
+            "risk_ctrl": "Kendali Risiko",
+            "catalysts": "Katalis",
+            "financials": "Keuangan & Dividen",
+            "boards": "Sektor",
+            "sources": "Sumber",
+            "buy_tag": "Beli",
+            "hold_tag": "Pantau",
+            "sell_tag": "Jual",
+        }
     if lang == "ko":
         return {
             "risk_alerts": "리스크 경보",

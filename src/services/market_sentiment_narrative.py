@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 NARRATIVE_FIELDS = ("analysis", "next_day_watch", "risk_notes")
 _FIELD_LIMIT = 4000
-_LANGUAGE_NAMES = {"zh": "中文", "en": "English", "ko": "한국어"}
+_LANGUAGE_NAMES = {"zh": "中文", "en": "English", "id": "Indonesian", "ko": "한국어"}
 _FENCE_PATTERN = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
 # Membership must be tested against this set, never against a string: `"" in
 # "{}[]"` is True in Python (empty substring), which would wrongly reject a

@@ -65,6 +65,7 @@ import {
 } from '../utils/screeningQuant';
 import { AppPage, Button, InlineAlert, Select } from '../components/common';
 import { Tooltip } from '../components/common/Tooltip';
+import { enText, uiLocale } from '../i18n/indonesian';
 
 const MARKET_ORDER = ['cn', 'us'] as const;
 const DEFAULT_MARKET_STRATEGIES: Record<string, string> = {
@@ -140,7 +141,7 @@ const formatRunCreatedAt = (language: UiLanguage, value: string | null | undefin
   if (Number.isNaN(parsed.getTime())) {
     return value;
   }
-  return parsed.toLocaleString(language === 'en' ? 'en-US' : 'zh-CN', {
+  return parsed.toLocaleString(uiLocale(language), {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -235,7 +236,7 @@ const formatPrice = (language: UiLanguage, value: unknown, marketId = 'cn') => {
   const formatted = formatNumber(value);
   if (formatted === '-') return formatted;
   if (marketId === 'us') {
-    return language === 'en' ? `USD ${formatted}` : `${formatted} USD`;
+    return language !== 'zh' ? `USD ${formatted}` : `${formatted} USD`;
   }
   return formatted;
 };
@@ -246,7 +247,7 @@ const formatAmount = (language: UiLanguage, value: unknown, marketId = 'cn') => 
   }
   const amount = Number(value);
   if (marketId === 'us') {
-    if (language === 'en') {
+    if (language !== 'zh') {
       for (const [divisor, suffix] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) {
         if (Math.abs(amount) >= divisor) return `USD ${(amount / divisor).toFixed(2)} ${suffix}`;
       }
@@ -260,7 +261,7 @@ const formatAmount = (language: UiLanguage, value: unknown, marketId = 'cn') => 
     }
     return `${amount.toFixed(2)} 美元`;
   }
-  if (language === 'en') {
+  if (language !== 'zh') {
     for (const [divisor, suffix] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']] as const) {
       if (Math.abs(amount) >= divisor) return `${(amount / divisor).toFixed(2)} ${suffix}`;
     }
@@ -601,8 +602,8 @@ const formatHotspotEmptyMessage = (language: UiLanguage, result: ScreeningHotspo
   const message = String(result.message || '').trim();
   const sourceErrors = result.sourceErrors || [];
   if (message && sourceErrors.includes(SCREENING_HOTSPOT_UNAVAILABLE_CODE)) {
-    return language === 'en' && message === '热点源连接中断，暂无可用缓存。'
-      ? SCREENING_TEXT.en.hotspotOffline : message;
+    return language !== 'zh' && message === '热点源连接中断，暂无可用缓存。'
+      ? SCREENING_TEXT[language].hotspotOffline : message;
   }
   if (message === SCREENING_HOTSPOT_NO_CACHE_HINT) {
     return SCREENING_TEXT[language].noHotspotCache;
@@ -667,7 +668,7 @@ const getRouteTimeLabel = (language: UiLanguage, item: ScreeningHotspotDetail['r
   }
   const parsed = new Date(rawTime);
   if (!Number.isNaN(parsed.getTime())) {
-    return parsed.toLocaleString(language === 'en' ? 'en-US' : 'zh-CN', {
+    return parsed.toLocaleString(uiLocale(language), {
       month: '2-digit',
       day: '2-digit',
       hour: '2-digit',
@@ -708,11 +709,11 @@ const formatHotspotRouteDescription = (language: UiLanguage, value: string) => {
       }
       const leaders = part.match(/^leaders?\s+(.+)$/i);
       if (leaders) {
-        return screeningText(language, 'leadersValue', { leaders: leaders[1].split(/\s*,\s*/).filter(Boolean).join(language === 'en' ? ', ' : '、') });
+        return screeningText(language, 'leadersValue', { leaders: leaders[1].split(/\s*,\s*/).filter(Boolean).join(language !== 'zh' ? ', ' : '、') });
       }
       return part;
     });
-    return language === 'en' ? `${localized.join(', ')}.` : `${localized.join('，')}。`;
+    return language !== 'zh' ? `${localized.join(', ')}.` : `${localized.join('，')}。`;
   }
   if (/Dsa[A-Z]|Provider\b|stock_board_|concept_constituents|leader_stocks|last_good_cache/i.test(text)) {
     return SCREENING_TEXT[language].hotspotUpdated;
@@ -791,11 +792,11 @@ const getHotspotSummaryText = (language: UiLanguage, detail: ScreeningHotspotDet
     parts.push(screeningText(language, 'stageValue', { stage: getHotspotStageLabel(language, stage) }));
   }
   if (leaders.length > 0) {
-    parts.push(screeningText(language, 'leadersValue', { leaders: leaders.join(language === 'en' ? ', ' : '、') }));
+    parts.push(screeningText(language, 'leadersValue', { leaders: leaders.join(language !== 'zh' ? ', ' : '、') }));
   }
   if (parts.length > 0) {
     const topic = detail.name || detail.canonicalTopic || detail.topic;
-    return language === 'en' ? `${topic}: ${parts.join(', ')}.` : `${topic}：${parts.join('，')}。`;
+    return language !== 'zh' ? `${topic}: ${parts.join(', ')}.` : `${topic}：${parts.join('，')}。`;
   }
   const summary = String(detail.summary || '').trim();
   if (summary && !/\b(?:heat|stage|leaders?|quality status|available|partial|stale|failed)\b|Dsa[A-Z]|Provider\b|stock_board_/i.test(summary)) {
@@ -876,7 +877,7 @@ const formatHotspotMetric = (language: UiLanguage, value: unknown, digits = 1) =
 const getHotspotLeadersText = (language: UiLanguage, item: ScreeningHotspot) => {
   const leaders = (item.leaders || []).map((value) => String(value).trim()).filter(Boolean);
   if (leaders.length > 0) {
-    return leaders.slice(0, 2).join(language === 'en' ? ', ' : '、');
+    return leaders.slice(0, 2).join(language !== 'zh' ? ', ' : '、');
   }
   return SCREENING_TEXT[language].watching;
 };
@@ -901,7 +902,7 @@ const formatHotspotUpdatedAt = (language: UiLanguage, value: string | null) => {
   if (Number.isNaN(parsed.getTime())) {
     return value;
   }
-  return parsed.toLocaleString(language === 'en' ? 'en-US' : 'zh-CN', {
+  return parsed.toLocaleString(uiLocale(language), {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -1003,11 +1004,11 @@ const formatScreenTaskMessage = (language: UiLanguage, message: string | null | 
     '正在执行最终评分与风险校验': 'Applying final scores and risk checks',
     '选股核心流程完成': 'Core screening completed',
   };
-  if (message && Object.hasOwn(progress, message)) return progress[message];
+  if (message && Object.hasOwn(progress, message)) return enText(language, progress[message]);
   const filtered = message?.match(/^快照筛选完成，保留 (\d+) 条候选$/);
-  if (filtered) return `Snapshot filtering completed; ${filtered[1]} candidates retained`;
+  if (filtered) return enText(language, 'Snapshot filtering completed; {count} candidates retained', { count: filtered[1] });
   const preparing = message?.match(/^选股已完成，正在整理 (\d+) 条候选$/);
-  if (preparing) return `Screening complete. Preparing ${preparing[1]} candidates.`;
+  if (preparing) return enText(language, 'Screening complete. Preparing {count} candidates.', { count: preparing[1] });
   if (message) return message;
   return screeningText(language, status === 'pending' ? 'taskPending' : status === 'processing' ? 'taskProcessing' : 'completed');
 };
@@ -1866,8 +1867,8 @@ const StockScreeningPage: React.FC = () => {
           <Tooltip content={copy.alphaSiftTooltip} side="bottom">
             <a
               href={
-                language === 'en'
-                  ? 'https://alphasift.zhulinsen.tech/?lang=en&utm_source=dsa_web_screening'
+                language !== 'zh'
+                  ? enText(language, 'https://alphasift.zhulinsen.tech/?lang=en&utm_source=dsa_web_screening')
                   : 'https://alphasift.zhulinsen.tech/?lang=zh&utm_source=dsa_web_screening'
               }
               target="_blank"
@@ -1950,7 +1951,7 @@ const StockScreeningPage: React.FC = () => {
                 onClick={toggleHotspotsExpanded}
               >
                 <Bookmark className="h-4 w-4" />
-                {hotspotsExpanded ? copy.collapseHotspots : screeningText(language, 'expandHotspots', { count: hotspots.length ? (language === 'en' ? ` (${hotspots.length})` : `（${hotspots.length}）`) : '' })}
+                {hotspotsExpanded ? copy.collapseHotspots : screeningText(language, 'expandHotspots', { count: hotspots.length ? (language !== 'zh' ? ` (${hotspots.length})` : `（${hotspots.length}）`) : '' })}
                 <ChevronDown className={`h-4 w-4 transition-transform ${hotspotsExpanded ? 'rotate-180' : ''}`} />
               </Button>
               {hotspotsExpanded ? (
@@ -2102,7 +2103,7 @@ const StockScreeningPage: React.FC = () => {
                 <summary className="cursor-pointer font-semibold">{copy.degradedDetails}</summary>
                 <div className="mt-2 space-y-1 leading-5">
                   {(hotspotDetail.missingFields || []).length > 0 ? (
-                    <p>{copy.missingLabel}{getHotspotMissingFieldLabels(language, hotspotDetail.missingFields).join(language === 'en' ? ', ' : '、')}</p>
+                    <p>{copy.missingLabel}{getHotspotMissingFieldLabels(language, hotspotDetail.missingFields).join(language !== 'zh' ? ', ' : '、')}</p>
                   ) : null}
                   {getHotspotDiagnosticMessages(language, hotspotDetail.sourceErrors).map((message, index) => (
                     <p key={`${message}-${index}`}>{message}</p>
@@ -2330,7 +2331,7 @@ const StockScreeningPage: React.FC = () => {
             <summary className="w-fit cursor-pointer font-medium text-secondary-text">{copy.runDetails}</summary>
             <div className="mt-2 grid gap-1">
               <span>{copy.taskLabel}{activeTaskId ? activeTaskId.slice(0, 12) : '-'}</span>
-              <span>{language === 'en' ? 'Run ID: ' : 'Run ID：'}{screenMeta?.runId || '-'}</span>
+              <span>{language !== 'zh' ? enText(language, 'Run ID: ') : 'Run ID：'}{screenMeta?.runId || '-'}</span>
               <span>
                 {copy.snapshot} {screenMeta?.snapshotCount ?? '-'} {copy.filteredLabel} {screenMeta?.afterFilterCount ?? '-'} {copy.candidatesLabel} {screenMeta?.candidateCount ?? candidates.length}
               </span>
@@ -2563,7 +2564,7 @@ const StockScreeningPage: React.FC = () => {
                                   <p className="text-xs font-semibold text-secondary-text">{copy.riskFlags}</p>
                                   <p className="mt-1 text-sm text-foreground">
                                     {[...(item.riskFlags || []), ...(item.llmRisks || [])].length
-                                      ? [...(item.riskFlags || []), ...(item.llmRisks || [])].join(language === 'en' ? ', ' : '，')
+                                      ? [...(item.riskFlags || []), ...(item.llmRisks || [])].join(language !== 'zh' ? ', ' : '，')
                                       : copy.none}
                                   </p>
                                 </div>
@@ -2610,13 +2611,13 @@ const StockScreeningPage: React.FC = () => {
                                 {item.llmWatchItems?.length ? (
                                   <div>
                                     <p className="text-xs font-semibold text-secondary-text">{copy.watchItems}</p>
-                                    <p className="mt-1 text-sm text-foreground">{item.llmWatchItems.join(language === 'en' ? ', ' : '，')}</p>
+                                    <p className="mt-1 text-sm text-foreground">{item.llmWatchItems.join(language !== 'zh' ? ', ' : '，')}</p>
                                   </div>
                                 ) : null}
                                 {item.llmCatalysts?.length && !outlook.some((row) => row.code === 'llm_catalyst') ? (
                                   <div>
                                     <p className="text-xs font-semibold text-secondary-text">{copy.catalysts}</p>
-                                    <p className="mt-1 text-sm text-foreground">{item.llmCatalysts.join(language === 'en' ? ', ' : '，')}</p>
+                                    <p className="mt-1 text-sm text-foreground">{item.llmCatalysts.join(language !== 'zh' ? ', ' : '，')}</p>
                                   </div>
                                 ) : null}
                                 {dsaNews.length > 0 && (
@@ -2646,7 +2647,7 @@ const StockScreeningPage: React.FC = () => {
                                 {dsaWarnings.length > 0 ? (
                                   <div>
                                     <p className="text-xs font-semibold text-secondary-text">{copy.enrichmentNotices}</p>
-                                    <p className="mt-1 text-sm text-secondary-text">{dsaWarnings.join(language === 'en' ? ', ' : '，')}</p>
+                                    <p className="mt-1 text-sm text-secondary-text">{dsaWarnings.join(language !== 'zh' ? ', ' : '，')}</p>
                                   </div>
                                 ) : null}
                               </div>

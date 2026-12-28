@@ -23,6 +23,7 @@ import pandas as pd
 
 from src.agent.provider_trace import resolved_model_provider_identity
 from src.config import get_config
+from src.market_review_indonesian import INDONESIAN_SECTION_PATTERNS, indonesian_shell
 from src.report_language import normalize_report_language
 from src.search_service import SearchService
 from src.core.market_profile import get_profile, MarketProfile
@@ -46,10 +47,11 @@ logger = logging.getLogger(__name__)
 
 _LEGACY_ANALYZER_BACKEND_ID = "legacy_analyzer"
 
-_DATA_LIMITS_TITLES = {"zh": "数据边界", "en": "Data Limits", "ko": "데이터 한계"}
+_DATA_LIMITS_TITLES = {"zh": "数据边界", "en": "Data Limits", "id": "Keterbatasan Data", "ko": "데이터 한계"}
 _MARKET_STATS_UNAVAILABLE = {
     "zh": "行情源未返回本次市场统计，涨跌家数、涨跌停家数和两市成交额暂无数据。",
     "en": "Quote providers returned no market statistics. Advance/decline counts, limit-up/down counts, and aggregate turnover are unavailable.",
+    "id": "Penyedia harga tidak mengembalikan statistik pasar. Jumlah saham naik/turun, batas atas/bawah, dan nilai transaksi total tidak tersedia.",
     "ko": "시세 제공처에서 시장 통계를 받지 못했습니다. 상승·하락 종목 수, 상한가·하한가 종목 수 및 전체 거래대금은 확인할 수 없습니다.",
 }
 
@@ -423,10 +425,10 @@ class MarketAnalyzer:
         )
 
     def _get_review_language(self) -> str:
-        # Structural/template language. Korean reuses the English scaffolding;
-        # the Korean output directive is applied in the prompt builder.
+        # Structural/template language. Korean and Indonesian reuse the English scaffolding;
+        # their output directive is applied in the prompt builder.
         language = self._get_output_language()
-        return "en" if language == "ko" else language
+        return "en" if language in ("ko", "id") else language
 
     def _get_template_review_language(self) -> str:
         return self._get_review_language()
@@ -483,6 +485,7 @@ class MarketAnalyzer:
             return "🔴" if change_pct > 0 else "🟢"
         return "🟢" if change_pct > 0 else "🔴"
 
+    @indonesian_shell
     def _get_review_title(self, date: str) -> str:
         if self._get_review_language() == "en":
             market_names = {
@@ -742,6 +745,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
                 exc,
             )
 
+    @indonesian_shell
     def _stage_progress_message(self, stage: str) -> str:
         """Return a localized stage progress message matching the review language."""
         if self._get_review_language() == "en":
@@ -1201,6 +1205,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
         return {
             "zh": f"市场统计来自腾讯行情，覆盖本地沪深北股票名单中的 {count} 只；统计值仅反映已覆盖标的。",
             "en": f"Tencent quotes covered {count} stocks on the local mainland roster. Market statistics reflect covered symbols only.",
+            "id": f'Harga Tencent mencakup {count} saham di daftar lokal Tiongkok. Statistik pasar hanya mencakup saham tersebut.',
             "ko": f"텐센트 시세는 중국 본토 종목 명단 중 {count}개를 포함합니다. 시장 통계는 해당 종목만 반영합니다.",
         }[language]
 
@@ -1210,7 +1215,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
             return []
         available = {index.code for index in overview.indices}
         missing = [code for code in ("TWII", "TWOII") if code not in available]
-        suffix = {"zh": "行情缺失", "en": "data unavailable", "ko": "데이터 없음"}[self._get_output_language()]
+        suffix = {"zh": "行情缺失", "en": "data unavailable", "id": "data tidak tersedia", "ko": "데이터 없음"}[self._get_output_language()]
         return [f"- {code}: {suffix}" for code in missing]
 
     def _with_tw_index_coverage(self, report: str, overview: MarketOverview) -> str:
@@ -1737,6 +1742,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
             return None
         return plan
 
+    @indonesian_shell
     def _build_divergence_diagnosis(self, overview: MarketOverview) -> Optional[str]:
         """Deterministic breadth-vs-index divergence diagnosis (Issue #1584 fallback)."""
         participation = (overview.up_count or 0) + (overview.down_count or 0)
@@ -1744,7 +1750,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
         if participation <= 0 and limit_total <= 0 and not overview.total_amount:
             return None
 
-        is_en = self._get_output_language() == "en"
+        is_en = self._get_output_language() in ("en", "id")
         index_changes = [idx.change_pct for idx in overview.indices if idx.change_pct is not None]
         avg_change = sum(index_changes) / len(index_changes) if index_changes else None
         up_ratio = (overview.up_count / participation) if participation else None
@@ -1906,6 +1912,8 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
             if self._get_review_language() == "en"
             else _CHINESE_SECTION_PATTERNS
         )
+        if self._get_output_language() == "id":
+            patterns = INDONESIAN_SECTION_PATTERNS
 
         if stats_block:
             review = self._insert_after_section(
@@ -1934,6 +1942,8 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
                     if self._get_review_language() == "en"
                     else "### 三、板块主线"
                 )
+                if self._get_output_language() == "id":
+                    fallback_heading = "### 4. Sorotan Sektor"
                 review = f"{review.rstrip()}\n\n{fallback_heading}\n{sector_block}\n"
 
         return review
@@ -1957,6 +1967,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
         # Insert the block before the next heading, with spacing
         return text[:insert_pos].rstrip() + '\n\n' + block + '\n\n' + text[insert_pos:].lstrip('\n')
 
+    @indonesian_shell
     def _build_stats_block(self, overview: MarketOverview) -> str:
         """Build market statistics block."""
         has_stats = overview.has_market_stats
@@ -2023,6 +2034,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
             and str(idx.code or "").strip().upper() not in {"VIX", "^VIX"}
         ]
 
+    @indonesian_shell
     def build_market_light_snapshot(self, overview: MarketOverview) -> Dict[str, Any]:
         """Build a deterministic market-light snapshot from structured breadth data."""
         scores = self._build_market_light_scores(overview)
@@ -2123,6 +2135,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
             reasons.append("limited structured breadth data; using available market inputs")
         return reasons[:4]
 
+    @indonesian_shell
     def _build_indices_block(self, overview: MarketOverview) -> str:
         """构建指数行情表格"""
         if not overview.indices:
@@ -2148,6 +2161,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
             )
         return "\n".join(lines)
 
+    @indonesian_shell
     def _build_sector_block(self, overview: MarketOverview) -> str:
         """Build industry and concept ranking blocks."""
         if (
@@ -2198,6 +2212,7 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
             append_ranking("#### 行业板块领跌 Top 5", "行业板块", overview.bottom_sectors)
         return "\n".join(lines)
 
+    @indonesian_shell
     def _build_news_block(self, news: List) -> str:
         """Build a compact source-aware news catalyst list for the rendered report."""
         if not news:
@@ -2442,9 +2457,11 @@ Focus on index trend, liquidity, and sector rotation to shape the next-session t
     def _build_review_prompt(self, overview: MarketOverview, news: List) -> str:
         """构建复盘报告 Prompt"""
         review_language = self._get_review_language()
-        # Korean reuses the English structural template but the model is told to
-        # write the entire shell, headings, guidance and conclusion in Korean.
-        shell_language_label = "Korean (한국어)" if self._get_output_language() == "ko" else "English"
+        # Korean and Indonesian reuse the English structural template but the model is told to
+        # write the entire shell, headings, guidance and conclusion in that language.
+        shell_language_label = {"ko": "Korean (한국어)", "id": "Indonesian (Bahasa Indonesia)"}.get(
+            self._get_output_language(), "English"
+        )
 
         # 指数行情信息（简洁格式，不用emoji）
         # OR-COR-f4725a90：括号内附内部代码，供模型在附录 indices[].code 中原样回传。
@@ -2705,6 +2722,7 @@ Output the report content directly, no extra commentary.
 请直接输出复盘报告内容，不要输出其他说明文字。
 """
     
+    @indonesian_shell
     def _generate_template_review(self, overview: MarketOverview, news: List) -> str:
         """使用模板生成复盘报告（无大模型时的备选方案）"""
         template_language = self._get_template_review_language()
@@ -2897,7 +2915,7 @@ Market conditions can change quickly. The data above is for reference only and d
         language = self._get_output_language()
         source_note = self._tencent_stats_coverage_note(overview, language)
         if source_note and source_note not in report:
-            heading = {"zh": "数据边界", "en": "Data Limits", "ko": "데이터 한계"}[language]
+            heading = {"zh": "数据边界", "en": "Data Limits", "id": "Keterbatasan Data", "ko": "데이터 한계"}[language]
             report = f"{report.rstrip()}\n\n### {heading}\n- {source_note}\n"
         structured_payload = self.build_market_review_payload(
             overview,

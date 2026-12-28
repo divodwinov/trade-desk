@@ -8,6 +8,7 @@ import type { AnalysisReport, HistoryItem, HistoryListResponse, ReportLanguage, 
 import { getRecentStartDate, getTodayInShanghai, resolveActiveUiLanguage } from '../utils/format';
 import { toAssetAwareCodeKey, type AssetAwareAssetType } from '../utils/stockCode';
 import { isObviouslyInvalidStockQuery, looksLikeStockCode, validateStockCode } from '../utils/validation';
+import { enText } from '../i18n/indonesian';
 
 const PAGE_SIZE = 20;
 const STOCK_HISTORY_PAGE_SIZE = 20;
@@ -135,8 +136,8 @@ function buildInlineInputErrorState(resolver: InlineErrorResolver) {
 
 function buildDuplicateErrorState(stockCode: string) {
   const resolver: InlineErrorResolver = (language) => (
-    language === 'en'
-      ? `Stock ${stockCode} is already being analyzed; please wait for it to finish`
+    language !== 'zh'
+      ? enText(language, 'Stock {code} is already being analyzed; please wait for it to finish', { code: stockCode })
       : `股票 ${stockCode} 正在分析中，请等待完成`
   );
   const resolved = resolver(resolveActiveUiLanguage());
@@ -1032,14 +1033,14 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
     const language = resolveActiveUiLanguage();
 
     if (!stockCodeInput) {
-      set(buildInlineInputErrorState((lang) => (lang === 'en' ? 'Please enter a stock code' : '请输入股票代码')));
+      set(buildInlineInputErrorState((lang) => (lang !== 'zh' ? enText(lang, 'Please enter a stock code') : '请输入股票代码')));
       return;
     }
 
     if (selectionSource !== 'autocomplete' && isObviouslyInvalidStockQuery(stockCodeInput)) {
       set(
         buildInlineInputErrorState((lang) => (
-          lang === 'en' ? 'Please enter a valid stock code or stock name' : '请输入有效的股票代码或股票名称'
+          lang !== 'zh' ? enText(lang, 'Please enter a valid stock code or stock name') : '请输入有效的股票代码或股票名称'
         )),
       );
       return;
@@ -1052,7 +1053,7 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
         set(
           buildInlineInputErrorState((lang) => (
             validateStockCode(stockCodeInput, lang).message
-            ?? (lang === 'en' ? 'Invalid stock code format' : '股票代码格式不正确')
+            ?? (lang !== 'zh' ? enText(lang, 'Invalid stock code format') : '股票代码格式不正确')
           )),
         );
         return;
@@ -1143,7 +1144,7 @@ export const useStockPoolStore = create<StockPoolState>((set, get) => ({
     const error = task.error
       ? getParsedApiError(task.error)
       : createLocalizedParsedApiError((language) => getParsedApiError(
-          language === 'en' ? 'Analysis failed' : '分析失败',
+          language !== 'zh' ? enText(language, 'Analysis failed') : '分析失败',
           language,
         ));
     set({ error });

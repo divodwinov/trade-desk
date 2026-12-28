@@ -34,6 +34,7 @@ import {
 } from '../utils/stockCode';
 import { useStockIndex } from '../hooks/useStockIndex';
 import { useUiLanguage } from '../contexts/UiLanguageContext';
+import { useFixedText } from '../hooks/useFixedText';
 import {
   BUILTIN_STRATEGY_CATEGORIES,
   STRATEGY_CATEGORY_LABELS,
@@ -42,13 +43,14 @@ import {
   resolveMessageSkillLabels,
   type StrategyCategoryId,
 } from '../locales/strategyText';
+import { enText, uiLocale } from '../i18n/indonesian';
 
 // Quick question examples shown on empty state
 type ActiveStockContext = Pick<ChatFollowUpContext, 'stock_code' | 'stock_name'>;
 
 // Quick questions are sent verbatim as the chat message. The server confirms
 // the target stock from Chinese operation words in that text, so they are not
-// translated with the UI language.
+// translated with the UI language; only the button text is.
 const QUICK_QUESTIONS: Array<{
   label: string;
   skill: string;
@@ -84,6 +86,7 @@ const getPipelineBudgetSkippedLabel = (step: ProgressStep): string => {
 
 const ChatPage: React.FC = () => {
   const { language, t } = useUiLanguage();
+  const tx = useFixedText();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [input, setInput] = useState('');
@@ -152,7 +155,7 @@ const ChatPage: React.FC = () => {
   const getMessageSkillLabel = useCallback(
     (msg: Message): string =>
       resolveMessageSkillLabels(msg, language, skills)
-        .join(language === 'en' ? ', ' : '、'),
+        .join(language !== 'zh' ? ', ' : '、'),
     [language, skills],
   );
 
@@ -972,7 +975,7 @@ const ChatPage: React.FC = () => {
                         <>
                           <span className="separator" />
                           <span className="meta">
-                            {new Date(s.last_active).toLocaleDateString(language === 'en' ? 'en-US' : 'zh-CN', { month: 'short', day: 'numeric' })}
+                            {new Date(s.last_active).toLocaleDateString(uiLocale(language), { month: 'short', day: 'numeric' })}
                           </span>
                         </>
                       )}
@@ -1010,7 +1013,7 @@ const ChatPage: React.FC = () => {
   );
 
   const selectedSkillSummary = selectedSkillIds.length > 0
-    ? getSkillNames(selectedSkillIds).join(language === 'en' ? ', ' : '、')
+    ? getSkillNames(selectedSkillIds).join(language !== 'zh' ? ', ' : '、')
     : t('chat.generalSkill');
 
   return (
@@ -1250,7 +1253,7 @@ const ChatPage: React.FC = () => {
                           disabled={!agentAvailable}
                           className="quick-question-btn disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                          {q.label}
+                          {tx(q.label)}
                         </button>
                       ))}
                     </div>
@@ -1520,7 +1523,7 @@ const ChatPage: React.FC = () => {
                       <div
                         className="flex w-full flex-wrap items-center gap-1 pb-1"
                         role="group"
-                        aria-label={language === 'en' ? 'Strategy categories' : '策略分类'}
+                        aria-label={language !== 'zh' ? enText(language, 'Strategy categories') : '策略分类'}
                       >
                         {BUILTIN_STRATEGY_CATEGORIES.map((categoryId) => {
                           const count = skillCategoryCounts[categoryId];

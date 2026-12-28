@@ -81,11 +81,34 @@ _IMMEDIATE_ACTION_MARKERS_KO = ("즉시 매수", "지금 매수", "즉시 비중
 _NEGATION_PREFIXES_KO = ("하지", "권하지 않", "금지", "삼가", "불필요", "피하", "불가", "않", "안")
 
 
+_ID_POSTMARKET_RECAP_PATTERNS = (
+    "setelah penutupan hari ini",
+    "setelah pasar tutup",
+    "setelah penutupan pasar",
+    "ulasan penutupan",
+    "ringkasan setelah penutupan",
+    "fokus besok",
+)
+_IMMEDIATE_ACTION_MARKERS_ID = (
+    "beli sekarang",
+    "jual sekarang",
+    "segera beli",
+    "segera jual",
+    "langsung beli",
+    "langsung jual",
+    "tambah sekarang",
+    "kurangi sekarang",
+)
+_NEGATION_PREFIXES_ID = ("jangan", "tidak", "tidak disarankan", "tidak perlu", "belum perlu", "hindari", "tanpa", "bukan", "belum")
+
+
 def _recap_patterns_for(language: str) -> tuple[str, ...]:
     if language == "en":
         return _EN_POSTMARKET_RECAP_PATTERNS
     if language == "ko":
         return _KO_POSTMARKET_RECAP_PATTERNS
+    if language == "id":
+        return _ID_POSTMARKET_RECAP_PATTERNS
     return _ZH_POSTMARKET_RECAP_PATTERNS
 
 
@@ -94,6 +117,8 @@ def _immediate_markers_for(language: str) -> tuple[str, ...]:
         return _IMMEDIATE_ACTION_MARKERS_EN
     if language == "ko":
         return _IMMEDIATE_ACTION_MARKERS_KO
+    if language == "id":
+        return _IMMEDIATE_ACTION_MARKERS_ID
     return _IMMEDIATE_ACTION_MARKERS_ZH
 
 
@@ -102,14 +127,18 @@ def _negations_for(language: str) -> tuple[str, ...]:
         return _NEGATION_PREFIXES_EN
     if language == "ko":
         return _NEGATION_PREFIXES_KO
+    if language == "id":
+        return _NEGATION_PREFIXES_ID
     return _NEGATION_PREFIXES_ZH
 
 
-def _reason_text(language: str, *, en: str, zh: str, ko: str) -> str:
+def _reason_text(language: str, *, en: str, zh: str, ko: str, id_: str) -> str:
     if language == "en":
         return en
     if language == "ko":
         return ko
+    if language == "id":
+        return id_
     return zh
 
 
@@ -172,6 +201,7 @@ def apply_phase_decision_guardrails(
             en="Core quote, daily-bar, or technical data is degraded; high confidence was capped.",
             zh="核心行情、日线或技术数据受限，已限制高置信结论。",
             ko="핵심 시세·일봉·기술 데이터가 제한되어 높은 신뢰도를 하향 조정했습니다.",
+            id_="Data harga, data harian, atau data teknikal utama tidak lengkap; keyakinan tinggi dibatasi.",
         )
         _append_reason(phase_decision, reason)
         adjustments.append("confidence_capped_core_data_degraded")
@@ -187,6 +217,7 @@ def apply_phase_decision_guardrails(
             en="Current market phase does not support immediate intraday buy/sell action.",
             zh="当前市场阶段不支持即时盘中买卖动作。",
             ko="현재 시장 단계에서는 즉시 장중 매수/매도 동작을 지원하지 않습니다.",
+            id_="Fase pasar saat ini tidak mendukung aksi beli/jual intraday langsung.",
         )
         _append_reason(phase_decision, reason)
         adjustments.append("non_intraday_action_adjusted")
@@ -200,6 +231,7 @@ def apply_phase_decision_guardrails(
             en="Intraday output contained post-market recap wording; replaced with phase-safe action wording.",
             zh="盘中输出包含盘后复盘口吻，已替换为阶段安全动作表述。",
             ko="장중 출력에 장 마감 후 리뷰 표현이 있어 단계에 맞는 안전한 표현으로 교체했습니다.",
+            id_="Hasil intraday memuat kalimat ringkasan setelah penutupan; sudah diganti dengan kalimat yang sesuai fase.",
         )
         _replace_postmarket_recap_fields(result, phase_decision, language=language)
         _append_reason(phase_decision, reason)
@@ -270,6 +302,8 @@ def _phase_warning_limitations(summary: Optional[Mapping[str, Any]], *, language
         return [f"market phase warning: {item}" for item in warnings]
     if language == "ko":
         return [f"시장 단계 경고: {item}" for item in warnings]
+    if language == "id":
+        return [f"peringatan fase pasar: {item}" for item in warnings]
     return [f"市场阶段提醒：{item}" for item in warnings]
 
 
@@ -286,7 +320,7 @@ def _merge_limitations(*groups: Any, limit: int = 5) -> List[str]:
 
 def _is_high_confidence(value: Any) -> bool:
     text = _safe_text(value).lower()
-    return text in {"高", "high", "높음"}
+    return text in {"高", "high", "높음", "tinggi"}
 
 
 def _has_immediate_buy_sell_signal(
@@ -326,7 +360,7 @@ def _contains_non_negated_marker(text: str, markers: tuple[str, ...], *, languag
 
 
 def _is_negated_marker(text: str, marker_index: int, *, language: str) -> bool:
-    window = 24 if language == "en" else 8
+    window = 24 if language in ("en", "id") else 8
     prefix = text[max(0, marker_index - window):marker_index].rstrip()
     negations = _negations_for(language)
     return any(prefix.endswith(item) for item in negations)
@@ -368,6 +402,7 @@ def _replace_postmarket_recap_fields(
         ),
         zh="当前处于盘中阶段，应以实时状态、观察条件和下一次检查点为准，避免盘后复盘口径。",
         ko="현재 장중 단계이므로 장 마감 후 리뷰 표현 대신 실시간 상태·관찰 조건·다음 점검 시점을 기준으로 합니다.",
+        id_="Pasar masih berjalan; pakai kondisi terkini, hal yang dipantau, dan waktu pemeriksaan berikutnya, bukan ringkasan setelah penutupan.",
     )
     if _contains_any(core.get("one_sentence"), _patterns(language)):
         core["one_sentence"] = safe_action
@@ -395,6 +430,7 @@ def _adjustment_limitation_text(adjustment: str, *, language: str) -> str:
             en="post-market recap wording adjusted",
             zh="已修正盘后复盘口吻",
             ko="장 마감 후 리뷰 표현을 수정함",
+            id_="kalimat ringkasan setelah penutupan disesuaikan",
         )
     if adjustment == "non_intraday_action_adjusted":
         return _reason_text(
@@ -402,6 +438,7 @@ def _adjustment_limitation_text(adjustment: str, *, language: str) -> str:
             en="non-intraday immediate action adjusted",
             zh="非盘中阶段已修正即时买卖动作",
             ko="비장중 단계의 즉시 매매 동작을 수정함",
+            id_="aksi langsung di luar jam bursa disesuaikan",
         )
     if adjustment == "confidence_capped_non_intraday_action":
         return _reason_text(
@@ -409,6 +446,7 @@ def _adjustment_limitation_text(adjustment: str, *, language: str) -> str:
             en="confidence capped for non-intraday action",
             zh="非盘中阶段已限制买卖置信度",
             ko="비장중 단계 매매에 대해 신뢰도를 제한함",
+            id_="keyakinan dibatasi untuk aksi di luar jam bursa",
         )
     if adjustment == "confidence_capped_core_data_degraded":
         return _reason_text(
@@ -416,6 +454,7 @@ def _adjustment_limitation_text(adjustment: str, *, language: str) -> str:
             en="confidence capped due to degraded core data",
             zh="核心数据受限已降低置信度",
             ko="핵심 데이터 제한으로 신뢰도를 낮춤",
+            id_="keyakinan dibatasi karena data utama tidak lengkap",
         )
     return adjustment
 
@@ -426,6 +465,7 @@ def _safe_wait_action(language: str) -> str:
         en="Wait for intraday confirmation; do not chase.",
         zh="等待盘中确认，禁止追高。",
         ko="장중 확인을 기다리고 추격 매수하지 마세요.",
+        id_="Tunggu konfirmasi intraday; jangan mengejar harga.",
     )
 
 

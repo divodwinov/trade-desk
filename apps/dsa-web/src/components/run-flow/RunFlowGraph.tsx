@@ -13,6 +13,8 @@ import {
   getRunFlowStatusLabel,
   RUN_FLOW_STATUS_STYLE,
 } from './utils';
+import { enText } from '../../i18n/indonesian';
+import type { UiLanguage } from '../../i18n/uiText';
 
 type RunFlowT = ReturnType<typeof useUiLanguage>['t'];
 
@@ -159,13 +161,13 @@ const EN_EDGE_LABEL_OVERRIDES: Record<string, string> = {
 const getEdgeLabel = (
   label: string | null | undefined,
   t: RunFlowT,
-  language: 'zh' | 'en',
+  language: UiLanguage,
 ): string | null => {
   if (!label) return null;
   if (label === '调用') return t('runFlow.edgeLabel.invoke');
   if (label === '详情') return t('runFlow.edgeLabel.details');
-  if (language === 'en' && Object.hasOwn(EN_EDGE_LABEL_OVERRIDES, label)) {
-    return EN_EDGE_LABEL_OVERRIDES[label];
+  if (language !== 'zh' && Object.hasOwn(EN_EDGE_LABEL_OVERRIDES, label)) {
+    return enText(language, EN_EDGE_LABEL_OVERRIDES[label]);
   }
   return label;
 };

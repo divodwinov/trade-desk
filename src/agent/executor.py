@@ -804,6 +804,13 @@ def _build_language_section(report_language: str, *, chat_mode: bool = False) ->
 - Reply in English.
 - If you output JSON, keep the keys unchanged and write every human-readable value in English.
 """
+        if normalized == "id":
+            return """
+## Output Language
+
+- Reply in Indonesian (Bahasa Indonesia).
+- If you output JSON, keep the keys unchanged and write every human-readable value in Indonesian (Bahasa Indonesia).
+"""
         if normalized == "ko":
             return """
 ## Output Language
@@ -825,6 +832,17 @@ def _build_language_section(report_language: str, *, chat_mode: bool = False) ->
 - Keep every JSON key unchanged.
 - `decision_type` must remain `buy|hold|sell`.
 - All human-readable JSON values must be written in English.
+- This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, all dashboard text, checklist items, and summaries.
+"""
+    if normalized == "id":
+        return """
+## Output Language
+
+- Keep every JSON key unchanged.
+- `decision_type` must remain `buy|hold|sell`.
+- All human-readable JSON values must be written in Indonesian (Bahasa Indonesia).
+- Write every number the way the input data does: a dot for decimals and no thousands separator (for example 5975 or 47882.20, never 5.975,00).
+- For `operation_advice` use one of: Beli, Tambah, Tahan, Pantau, Kurangi, Jual, Hindari. For `confidence_level` use: Tinggi, Sedang, Rendah.
 - This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, all dashboard text, checklist items, and summaries.
 """
     if normalized == "ko":
@@ -1291,6 +1309,8 @@ class AgentExecutor:
                     parts.append(f"Report type: {context['report_type']}")
             if report_language == "en":
                 parts.append("Output language: English (keep every JSON key unchanged and write all human-readable values in English)")
+            elif report_language == "id":
+                parts.append("Output language: Indonesian (keep every JSON key unchanged and write all human-readable values in Bahasa Indonesia)")
             elif report_language == "ko":
                 parts.append("출력 언어: 한국어 (모든 JSON 키는 그대로 유지하고, 사용자 노출 텍스트 값은 한국어로 작성)")
             else:

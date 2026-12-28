@@ -9,7 +9,7 @@ import { getParsedApiError } from '../api/error';
 import { ApiErrorAlert, Card, Badge, ConfirmDialog, EmptyState, InlineAlert, StatusDot } from '../components/common';
 import { PortfolioSignalSummary } from '../components/decision-signals/DecisionSignalDisplay';
 import { useUiLanguage } from '../contexts/UiLanguageContext';
-import { formatUiText } from '../i18n/uiText';
+import { formatUiText, type UiLanguage } from '../i18n/uiText';
 import { PORTFOLIO_TEXT } from '../locales/featureText';
 import type { FxRefreshFeedback } from '../utils/portfolioFormat';
 import {
@@ -76,6 +76,8 @@ import type {
   StoredPortfolioAccountSnapshot,
   StoredPortfolioCostMethodSnapshot,
 } from '../utils/portfolioPreferences';
+import { withIndonesian } from '../i18n/indonesian';
+import { useFixedText } from '../hooks/useFixedText';
 
 const PIE_COLORS = ['#00d4ff', '#00ff88', '#ffaa00', '#ff7a45', '#7f8cff', '#ff4466'];
 const UNCLASSIFIED_SECTOR = 'UNCLASSIFIED';
@@ -113,21 +115,21 @@ type PortfolioSignalLookupResult = {
   error: string | null;
 };
 
-type PortfolioPageLanguage = 'zh' | 'en';
+type PortfolioPageLanguage = UiLanguage;
 
 const PORTFOLIO_LIMITATION_LABELS: Record<string, Record<PortfolioPageLanguage, string>> = {
-  realtime_quote_best_effort: {
+  realtime_quote_best_effort: withIndonesian({
     zh: '实时行情为尽力获取',
     en: 'Realtime quotes are best-effort',
-  },
-  fx_and_cost_basis_partial: {
+  }),
+  fx_and_cost_basis_partial: withIndonesian({
     zh: '汇率与成本基础为部分口径',
     en: 'FX and cost basis are partial',
-  },
-  sector_and_risk_metrics_limited: {
+  }),
+  sector_and_risk_metrics_limited: withIndonesian({
     zh: '行业与风险指标覆盖有限',
     en: 'Sector and risk metrics are limited',
-  },
+  }),
 };
 
 type PendingDelete =
@@ -156,7 +158,7 @@ const PORTFOLIO_INPUT_CLASS =
 const PORTFOLIO_SELECT_CLASS = `${PORTFOLIO_INPUT_CLASS} appearance-none pr-10`;
 const PORTFOLIO_FILE_PICKER_CLASS =
   'input-surface input-focus-glow flex h-11 w-full cursor-pointer items-center justify-center rounded-xl border bg-transparent px-4 text-sm transition-all focus:outline-none disabled:cursor-not-allowed disabled:opacity-60';
-const PORTFOLIO_RISK_DASHBOARD_TEXT = {
+const PORTFOLIO_RISK_DASHBOARD_TEXT = withIndonesian({
   zh: {
     title: '风险与暴露看板',
     riskFlags: '风险旗标',
@@ -211,7 +213,7 @@ const PORTFOLIO_RISK_DASHBOARD_TEXT = {
     snapshotUnavailable: 'Portfolio snapshot unavailable',
     snapshotUnavailableDescription: 'Holdings and valuation are unknown. Refresh to try again.',
   },
-} as const;
+} as const);
 
 type RiskDashboardText = typeof PORTFOLIO_RISK_DASHBOARD_TEXT[PortfolioPageLanguage];
 type PortfolioRiskFlagTone = 'success' | 'warning' | 'danger' | 'neutral';
@@ -691,6 +693,7 @@ function matchesLiveAccount(
 
 const PortfolioPage: React.FC = () => {
   const { language, t } = useUiLanguage();
+  const tx = useFixedText();
   const text = PORTFOLIO_TEXT[language];
   const riskDashboardText = PORTFOLIO_RISK_DASHBOARD_TEXT[language];
   const decisionActionLabels = useMemo(() => buildDecisionActionLabelMap(t), [t]);
@@ -1173,7 +1176,7 @@ const PortfolioPage: React.FC = () => {
       const brokerItems = response.brokers || [];
       if (brokerItems.length === 0) {
         setBrokers(FALLBACK_BROKERS);
-        setBrokerLoadWarning('券商列表接口返回为空，已回退为内置券商列表（华泰/中信/招商）。');
+        setBrokerLoadWarning(tx('券商列表接口返回为空，已回退为内置券商列表（华泰/中信/招商）。'));
         selectSupportedBroker(FALLBACK_BROKERS);
         return;
       }
@@ -1183,10 +1186,10 @@ const PortfolioPage: React.FC = () => {
     } catch {
       if (!isActiveRequest()) return;
       setBrokers(FALLBACK_BROKERS);
-      setBrokerLoadWarning('券商列表接口不可用，已回退为内置券商列表（华泰/中信/招商）。');
+      setBrokerLoadWarning(tx('券商列表接口不可用，已回退为内置券商列表（华泰/中信/招商）。'));
       selectSupportedBroker(FALLBACK_BROKERS);
     }
-  }, []);
+  }, [tx]);
 
   const loadSnapshotAndRisk = useCallback(async () => {
     const scopeKey = snapshotScopeKey;
@@ -1232,7 +1235,7 @@ const PortfolioPage: React.FC = () => {
         riskCommittedSeqRef.current = requestId;
         setRisk(null);
         const parsed = getParsedApiError(riskErr);
-        setRiskWarning(parsed.message || '风险数据获取失败，已降级为仅展示快照数据。');
+        setRiskWarning(parsed.message || tx('风险数据获取失败，已降级为仅展示快照数据。'));
       }
     } catch (err) {
       if (!canCommitSnapshot() || requestId !== snapshotRequestRef.current) return;
@@ -1247,7 +1250,7 @@ const PortfolioPage: React.FC = () => {
         setIsLoading(false);
       }
     }
-  }, [queryAccountId, costMethod, snapshotScopeKey]);
+  }, [queryAccountId, costMethod, snapshotScopeKey, tx]);
 
   const loadEventsPage = useCallback(async (page: number) => {
     const scopeKey = eventsScopeKey;
@@ -1553,7 +1556,7 @@ const PortfolioPage: React.FC = () => {
         force: false,
       });
       if (!mountedRef.current) return;
-      setPositionAnalysisMessage(`已提交 ${row.symbol} 分析任务：${task.taskId}`);
+      setPositionAnalysisMessage(tx('已提交 {0} 分析任务：{1}', row.symbol, task.taskId));
     } catch (err) {
       if (!mountedRef.current) return;
       setError(getParsedApiError(err));
@@ -1600,7 +1603,7 @@ const PortfolioPage: React.FC = () => {
   const handleTradeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!writableAccountId) {
-      setWriteWarning('请先在右上角选择具体账户，再进行录入或导入提交。');
+      setWriteWarning(tx('请先在右上角选择具体账户，再进行录入或导入提交。'));
       return;
     }
     const submittedAccountId = writableAccountId;
@@ -1651,7 +1654,7 @@ const PortfolioPage: React.FC = () => {
   const handleCashSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!writableAccountId) {
-      setWriteWarning('请先在右上角选择具体账户，再进行录入或导入提交。');
+      setWriteWarning(tx('请先在右上角选择具体账户，再进行录入或导入提交。'));
       return;
     }
     const submittedAccountId = writableAccountId;
@@ -1695,7 +1698,7 @@ const PortfolioPage: React.FC = () => {
   const handleCorporateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!writableAccountId) {
-      setWriteWarning('请先在右上角选择具体账户，再进行录入或导入提交。');
+      setWriteWarning(tx('请先在右上角选择具体账户，再进行录入或导入提交。'));
       return;
     }
     const submittedAccountId = writableAccountId;
@@ -1773,7 +1776,7 @@ const PortfolioPage: React.FC = () => {
   const handleCommitCsv = async () => {
     if (!csvFile) return;
     if (!writableAccountId) {
-      setWriteWarning('请先在右上角选择具体账户，再进行录入或导入提交。');
+      setWriteWarning(tx('请先在右上角选择具体账户，再进行录入或导入提交。'));
       return;
     }
     const submittedAccountId = writableAccountId;
@@ -1818,7 +1821,7 @@ const PortfolioPage: React.FC = () => {
 
   const openDeleteDialog = (item: PendingDelete) => {
     if (!writableAccountId) {
-      setWriteWarning('请先在右上角选择具体账户，再进行删除修正。');
+      setWriteWarning(tx('请先在右上角选择具体账户，再进行删除修正。'));
       return;
     }
     setPendingDelete(item);
@@ -1826,7 +1829,7 @@ const PortfolioPage: React.FC = () => {
 
   const openAccountDeleteDialog = () => {
     if (!writableAccount) {
-      setWriteWarning('请先选择具体账户，再删除持仓账户。');
+      setWriteWarning(tx('请先选择具体账户，再删除持仓账户。'));
       return;
     }
     setPendingAccountDelete({
@@ -1894,7 +1897,7 @@ const PortfolioPage: React.FC = () => {
   const handleConfirmDelete = async () => {
     if (!pendingDelete || deleteLoading || deleteInFlightRef.current) return;
     if (!writableAccountId) {
-      setWriteWarning('请先在右上角选择具体账户，再进行删除修正。');
+      setWriteWarning(tx('请先在右上角选择具体账户，再进行删除修正。'));
       setPendingDelete(null);
       return;
     }
@@ -2056,7 +2059,7 @@ const PortfolioPage: React.FC = () => {
         riskCommittedSeqRef.current = snapReqId;
         setRisk(null);
         const parsed = getParsedApiError(riskErr);
-        setRiskWarning(parsed.message || '风险数据获取失败，已降级为仅展示快照数据。');
+        setRiskWarning(parsed.message || tx('风险数据获取失败，已降级为仅展示快照数据。'));
       }
       return true;
     } catch (err) {
@@ -2074,7 +2077,7 @@ const PortfolioPage: React.FC = () => {
       setError(getParsedApiError(err));
       return false;
     }
-  }, []);
+  }, [tx]);
 
   const handleRefreshFx = async () => {
     if (!hasAccounts || isLoading || fxRefreshing) {
@@ -2134,7 +2137,7 @@ const PortfolioPage: React.FC = () => {
   const snapshotQualityMessage = snapshot?.dataQuality === 'partial' && snapshot.limitations?.length
     ? snapshot.limitations
       .map((limitation) => formatPortfolioLimitation(limitation, language))
-      .join(language === 'en' ? '; ' : '；')
+      .join(language !== 'zh' ? '; ' : '；')
     : null;
 
   const handleSelectAccount = (rawValue: string) => {
@@ -2677,87 +2680,87 @@ const PortfolioPage: React.FC = () => {
 
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-3">
         <Card padding="md">
-          <h3 className="text-sm font-semibold text-foreground mb-3">手工录入：交易</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-3">{tx('手工录入：交易')}</h3>
           <form className="space-y-2" onSubmit={handleTradeSubmit}>
-            <input className={PORTFOLIO_INPUT_CLASS} placeholder="股票代码（例如 600519）" value={tradeForm.symbol}
+            <input className={PORTFOLIO_INPUT_CLASS} placeholder={tx('股票代码（例如 600519）')} value={tradeForm.symbol}
               onChange={(e) => updateTradeForm((prev) => ({ ...prev, symbol: e.target.value }))} required />
             <div className="grid grid-cols-2 gap-2">
               <input className={PORTFOLIO_INPUT_CLASS} type="date" value={tradeForm.tradeDate}
                 onChange={(e) => updateTradeForm((prev) => ({ ...prev, tradeDate: e.target.value }))} required />
               <select className={PORTFOLIO_SELECT_CLASS} value={tradeForm.side}
                 onChange={(e) => updateTradeForm((prev) => ({ ...prev, side: e.target.value as PortfolioSide }))}>
-                <option value="buy">买入</option>
-                <option value="sell">卖出</option>
+                <option value="buy">{tx('买入')}</option>
+                <option value="sell">{tx('卖出')}</option>
               </select>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder="数量（必填）" value={tradeForm.quantity}
+              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder={tx('数量（必填）')} value={tradeForm.quantity}
                 onChange={(e) => updateTradeForm((prev) => ({ ...prev, quantity: e.target.value }))} required />
-              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder="成交价（必填）" value={tradeForm.price}
+              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder={tx('成交价（必填）')} value={tradeForm.price}
                 onChange={(e) => updateTradeForm((prev) => ({ ...prev, price: e.target.value }))} required />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder="手续费（可选）" value={tradeForm.fee}
+              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder={tx('手续费（可选）')} value={tradeForm.fee}
                 onChange={(e) => updateTradeForm((prev) => ({ ...prev, fee: e.target.value }))} />
-              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder="税费（可选）" value={tradeForm.tax}
+              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder={tx('税费（可选）')} value={tradeForm.tax}
                 onChange={(e) => updateTradeForm((prev) => ({ ...prev, tax: e.target.value }))} />
             </div>
-            <p className="text-xs text-secondary">手续费和税费可留空，系统将按 0 处理。</p>
-            <button type="submit" className="btn-secondary w-full" disabled={!writableAccountId || tradeSubmitting}>提交交易</button>
+            <p className="text-xs text-secondary">{tx('手续费和税费可留空，系统将按 0 处理。')}</p>
+            <button type="submit" className="btn-secondary w-full" disabled={!writableAccountId || tradeSubmitting}>{tx('提交交易')}</button>
           </form>
         </Card>
 
         <Card padding="md">
-          <h3 className="text-sm font-semibold text-foreground mb-3">手工录入：资金流水</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-3">{tx('手工录入：资金流水')}</h3>
           <form className="space-y-2" onSubmit={handleCashSubmit}>
             <div className="grid grid-cols-2 gap-2">
               <input className={PORTFOLIO_INPUT_CLASS} type="date" value={cashForm.eventDate}
                 onChange={(e) => updateCashForm((prev) => ({ ...prev, eventDate: e.target.value }))} required />
               <select className={PORTFOLIO_SELECT_CLASS} value={cashForm.direction}
                 onChange={(e) => updateCashForm((prev) => ({ ...prev, direction: e.target.value as PortfolioCashDirection }))}>
-                <option value="in">流入</option>
-                <option value="out">流出</option>
+                <option value="in">{tx('流入')}</option>
+                <option value="out">{tx('流出')}</option>
               </select>
             </div>
-            <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder="金额"
+            <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.0001" placeholder={tx('金额')}
               value={cashForm.amount} onChange={(e) => updateCashForm((prev) => ({ ...prev, amount: e.target.value }))} required />
-            <input className={PORTFOLIO_INPUT_CLASS} placeholder={`币种（可选，默认 ${writableAccount?.baseCurrency || '账户基准币'}）`} value={cashForm.currency}
+            <input className={PORTFOLIO_INPUT_CLASS} placeholder={tx('币种（可选，默认 {0}）', writableAccount?.baseCurrency || tx('账户基准币'))} value={cashForm.currency}
               onChange={(e) => updateCashForm((prev) => ({ ...prev, currency: e.target.value }))} />
-            <button type="submit" className="btn-secondary w-full" disabled={!writableAccountId || cashSubmitting}>提交资金流水</button>
+            <button type="submit" className="btn-secondary w-full" disabled={!writableAccountId || cashSubmitting}>{tx('提交资金流水')}</button>
           </form>
         </Card>
 
         <Card padding="md">
-          <h3 className="text-sm font-semibold text-foreground mb-3">手工录入：公司行为</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-3">{tx('手工录入：公司行为')}</h3>
           <form className="space-y-2" onSubmit={handleCorporateSubmit}>
-            <input className={PORTFOLIO_INPUT_CLASS} placeholder="股票代码" value={corpForm.symbol}
+            <input className={PORTFOLIO_INPUT_CLASS} placeholder={tx('股票代码')} value={corpForm.symbol}
               onChange={(e) => updateCorpForm((prev) => ({ ...prev, symbol: e.target.value }))} required />
             <div className="grid grid-cols-2 gap-2">
               <input className={PORTFOLIO_INPUT_CLASS} type="date" value={corpForm.effectiveDate}
                 onChange={(e) => updateCorpForm((prev) => ({ ...prev, effectiveDate: e.target.value }))} required />
               <select className={PORTFOLIO_SELECT_CLASS} value={corpForm.actionType}
                 onChange={(e) => updateCorpForm((prev) => ({ ...prev, actionType: e.target.value as PortfolioCorporateActionType }))}>
-                <option value="cash_dividend">现金分红</option>
-                <option value="split_adjustment">拆并股调整</option>
+                <option value="cash_dividend">{tx('现金分红')}</option>
+                <option value="split_adjustment">{tx('拆并股调整')}</option>
               </select>
             </div>
             {corpForm.actionType === 'cash_dividend' ? (
-              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.000001" placeholder="每股分红"
+              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.000001" placeholder={tx('每股分红')}
                 value={corpForm.cashDividendPerShare}
                 onChange={(e) => updateCorpForm((prev) => ({ ...prev, cashDividendPerShare: e.target.value, splitRatio: '' }))} required />
             ) : (
-              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.000001" placeholder="拆并股比例"
+              <input className={PORTFOLIO_INPUT_CLASS} type="number" min="0" step="0.000001" placeholder={tx('拆并股比例')}
                 value={corpForm.splitRatio}
                 onChange={(e) => updateCorpForm((prev) => ({ ...prev, splitRatio: e.target.value, cashDividendPerShare: '' }))} required />
             )}
-            <button type="submit" className="btn-secondary w-full" disabled={!writableAccountId || corpSubmitting}>提交企业行为</button>
+            <button type="submit" className="btn-secondary w-full" disabled={!writableAccountId || corpSubmitting}>{tx('提交企业行为')}</button>
           </form>
         </Card>
       </section>
 
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-3">
         <Card padding="md">
-          <h3 className="text-sm font-semibold text-foreground mb-3">券商 CSV 导入</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-3">{tx('券商 CSV 导入')}</h3>
           <div className="space-y-2">
             {brokerLoadWarning ? (
               <InlineAlert
@@ -2769,43 +2772,43 @@ const PortfolioPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-2">
               <select className={PORTFOLIO_SELECT_CLASS} value={selectedBroker} onChange={(e) => setSelectedBroker(e.target.value)}>
                 {brokers.length > 0 ? (
-                  brokers.map((item) => <option key={item.broker} value={item.broker}>{formatBrokerLabel(item.broker, item.displayName)}</option>)
+                  brokers.map((item) => <option key={item.broker} value={item.broker}>{formatBrokerLabel(item.broker, item.displayName ? tx(item.displayName) : item.displayName)}</option>)
                 ) : (
-                  <option value="huatai">huatai（华泰）</option>
+                  <option value="huatai">{tx('huatai（华泰）')}</option>
                 )}
               </select>
               <label className={PORTFOLIO_FILE_PICKER_CLASS}>
-                选择 CSV
+                {tx('选择 CSV')}
                 <input type="file" accept=".csv" className="hidden"
                   onChange={(e) => setCsvFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)} />
               </label>
             </div>
             <div className="flex items-center gap-2 text-xs text-secondary">
               <input id="csv-dry-run" type="checkbox" checked={csvDryRun} onChange={(e) => setCsvDryRun(e.target.checked)} />
-              <label htmlFor="csv-dry-run">仅预演（不写入）</label>
+              <label htmlFor="csv-dry-run">{tx('仅预演（不写入）')}</label>
             </div>
             <div className="flex gap-2">
               <button type="button" className="btn-secondary flex-1" disabled={!csvFile || csvParsing} onClick={() => void handleParseCsv()}>
-                {csvParsing ? '解析中...' : '解析文件'}
+                {csvParsing ? tx('解析中...') : tx('解析文件')}
               </button>
               <button type="button" className="btn-secondary flex-1"
                 disabled={!csvFile || !writableAccountId || csvCommitting} onClick={() => void handleCommitCsv()}>
-                {csvCommitting ? '提交中...' : '提交导入'}
+                {csvCommitting ? tx('提交中...') : tx('提交导入')}
               </button>
             </div>
             {csvParseResult ? (
               <InlineAlert
                 variant={getCsvParseVariant(csvParseResult)}
-                title="CSV 解析结果"
-                message={`有效 ${csvParseResult.recordCount} 条，跳过 ${csvParseResult.skippedCount} 条，错误 ${csvParseResult.errorCount} 条。`}
+                title={tx('CSV 解析结果')}
+                message={tx('有效 {0} 条，跳过 {1} 条，错误 {2} 条。', csvParseResult.recordCount, csvParseResult.skippedCount, csvParseResult.errorCount)}
                 className="rounded-lg px-3 py-2 text-xs shadow-none"
               />
             ) : null}
             {activeCsvCommitEntry ? (
               <InlineAlert
                 variant={getCsvCommitVariant(activeCsvCommitEntry.result, activeCsvCommitEntry.dryRun)}
-                title={activeCsvCommitEntry.dryRun ? 'CSV 预演结果' : 'CSV 提交结果'}
-                message={`${activeCsvCommitEntry.dryRun ? '预演检查' : '实际写入'}：写入 ${activeCsvCommitEntry.result.insertedCount} 条，重复 ${activeCsvCommitEntry.result.duplicateCount} 条，失败 ${activeCsvCommitEntry.result.failedCount} 条。`}
+                title={activeCsvCommitEntry.dryRun ? tx('CSV 预演结果') : tx('CSV 提交结果')}
+                message={tx('{0}：写入 {1} 条，重复 {2} 条，失败 {3} 条。', activeCsvCommitEntry.dryRun ? tx('预演检查') : tx('实际写入'), activeCsvCommitEntry.result.insertedCount, activeCsvCommitEntry.result.duplicateCount, activeCsvCommitEntry.result.failedCount)}
                 className="rounded-lg px-3 py-2 text-xs shadow-none"
               />
             ) : null}
@@ -2813,13 +2816,13 @@ const PortfolioPage: React.FC = () => {
         </Card>
 
         <Card padding="md">
-          <h3 className="text-sm font-semibold text-foreground mb-3">事件记录</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-3">{tx('事件记录')}</h3>
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <select className={PORTFOLIO_SELECT_CLASS} value={eventType} onChange={(e) => setEventType(e.target.value as EventType)}>
-                <option value="trade">交易流水</option>
-                <option value="cash">资金流水</option>
-                <option value="corporate">公司行为</option>
+                <option value="trade">{tx('交易流水')}</option>
+                <option value="cash">{tx('资金流水')}</option>
+                <option value="corporate">{tx('公司行为')}</option>
               </select>
               <button
                 type="button"
@@ -2827,7 +2830,7 @@ const PortfolioPage: React.FC = () => {
                 onClick={() => void loadEvents()}
                 disabled={eventLoading || !accountSelectionReady}
               >
-                {eventLoading || (!accountSelectionReady && accountsLoading) ? '加载中...' : '刷新流水'}
+                {eventLoading || (!accountSelectionReady && accountsLoading) ? tx('加载中...') : tx('刷新流水')}
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -2835,34 +2838,34 @@ const PortfolioPage: React.FC = () => {
               <input className={PORTFOLIO_INPUT_CLASS} type="date" value={eventDateTo} onChange={(e) => setEventDateTo(e.target.value)} />
             </div>
             {(eventType === 'trade' || eventType === 'corporate') ? (
-              <input className={PORTFOLIO_INPUT_CLASS} placeholder="按股票代码筛选" value={eventSymbol}
+              <input className={PORTFOLIO_INPUT_CLASS} placeholder={tx('按股票代码筛选')} value={eventSymbol}
                 onChange={(e) => setEventSymbol(e.target.value)} />
             ) : null}
             {eventType === 'trade' ? (
               <select className={PORTFOLIO_SELECT_CLASS} value={eventSide} onChange={(e) => setEventSide(e.target.value as '' | PortfolioSide)}>
-                <option value="">全部买卖方向</option>
-                <option value="buy">买入</option>
-                <option value="sell">卖出</option>
+                <option value="">{tx('全部买卖方向')}</option>
+                <option value="buy">{tx('买入')}</option>
+                <option value="sell">{tx('卖出')}</option>
               </select>
             ) : null}
             {eventType === 'cash' ? (
               <select className={PORTFOLIO_SELECT_CLASS} value={eventDirection}
                 onChange={(e) => setEventDirection(e.target.value as '' | PortfolioCashDirection)}>
-                <option value="">全部资金方向</option>
-                <option value="in">流入</option>
-                <option value="out">流出</option>
+                <option value="">{tx('全部资金方向')}</option>
+                <option value="in">{tx('流入')}</option>
+                <option value="out">{tx('流出')}</option>
               </select>
             ) : null}
             {eventType === 'corporate' ? (
               <select className={PORTFOLIO_SELECT_CLASS} value={eventActionType}
                 onChange={(e) => setEventActionType(e.target.value as '' | PortfolioCorporateActionType)}>
-                <option value="">全部公司行为</option>
-                <option value="cash_dividend">现金分红</option>
-                <option value="split_adjustment">拆并股调整</option>
+                <option value="">{tx('全部公司行为')}</option>
+                <option value="cash_dividend">{tx('现金分红')}</option>
+                <option value="split_adjustment">{tx('拆并股调整')}</option>
               </select>
             ) : null}
             <div className="text-[11px] text-secondary">
-              {writeBlocked ? '删除修正仅在单账户视图可用。请先选择具体账户后再删除错误流水。' : '如有错误流水，可直接删除后重新录入。'}
+              {writeBlocked ? tx('删除修正仅在单账户视图可用。请先选择具体账户后再删除错误流水。') : tx('如有错误流水，可直接删除后重新录入。')}
             </div>
             <div className="max-h-64 overflow-auto rounded-lg border border-white/10 p-2">
               {!accountSelectionReady ? (
@@ -2883,8 +2886,8 @@ const PortfolioPage: React.FC = () => {
               ) : eventsError ? (
                 <InlineAlert
                   variant="danger"
-                  title="流水加载失败"
-                  message={eventsError.message || '无法加载事件流水，请刷新重试。'}
+                  title={tx('流水加载失败')}
+                  message={eventsError.message || tx('无法加载事件流水，请刷新重试。')}
                   className="rounded-lg px-3 py-2 text-xs shadow-none"
                 />
               ) : (
@@ -2892,7 +2895,7 @@ const PortfolioPage: React.FC = () => {
                   {eventType === 'trade' && tradeEvents.map((item) => (
                     <div key={`t-${item.id}`} className="flex items-start justify-between gap-3 border-b border-white/5 py-2 text-xs text-secondary">
                       <div className="min-w-0">
-                        {item.tradeDate} {formatSideLabel(item.side)} {item.symbol} 数量={item.quantity} 价格={item.price}
+                        {item.tradeDate} {formatSideLabel(item.side)} {item.symbol} {tx('数量=')}{item.quantity} {tx('价格=')}{item.price}
                       </div>
                       {!writeBlocked ? (
                         <button
@@ -2901,10 +2904,10 @@ const PortfolioPage: React.FC = () => {
                           onClick={() => openDeleteDialog({
                             eventType: 'trade',
                             id: item.id,
-                            message: `确认删除 ${item.tradeDate} 的${formatSideLabel(item.side)}流水 ${item.symbol}（数量 ${item.quantity}，价格 ${item.price}）吗？`,
+                            message: tx('确认删除 {0} 的{1}流水 {2}（数量 {3}，价格 {4}）吗？', item.tradeDate, formatSideLabel(item.side), item.symbol, item.quantity, item.price),
                           })}
                         >
-                          删除
+                          {tx('删除')}
                         </button>
                       ) : null}
                     </div>
@@ -2921,10 +2924,10 @@ const PortfolioPage: React.FC = () => {
                           onClick={() => openDeleteDialog({
                             eventType: 'cash',
                             id: item.id,
-                            message: `确认删除 ${item.eventDate} 的资金流水（${formatCashDirectionLabel(item.direction)} ${item.amount} ${item.currency}）吗？`,
+                            message: tx('确认删除 {0} 的资金流水（{1} {2} {3}）吗？', item.eventDate, formatCashDirectionLabel(item.direction), item.amount, item.currency),
                           })}
                         >
-                          删除
+                          {tx('删除')}
                         </button>
                       ) : null}
                     </div>
@@ -2941,10 +2944,10 @@ const PortfolioPage: React.FC = () => {
                           onClick={() => openDeleteDialog({
                             eventType: 'corporate',
                             id: item.id,
-                            message: `确认删除 ${item.effectiveDate} 的公司行为 ${formatCorporateActionLabel(item.actionType)}（${item.symbol}）吗？`,
+                            message: tx('确认删除 {0} 的公司行为 {1}（{2}）吗？', item.effectiveDate, formatCorporateActionLabel(item.actionType), item.symbol),
                           })}
                         >
-                          删除
+                          {tx('删除')}
                         </button>
                       ) : null}
                     </div>
@@ -2954,8 +2957,8 @@ const PortfolioPage: React.FC = () => {
                       || (eventType === 'cash' && cashEvents.length === 0)
                       || (eventType === 'corporate' && corporateEvents.length === 0)) ? (
                         <EmptyState
-                          title="暂无流水"
-                          description="调整筛选条件或先录入一笔交易、资金流水或公司行为。"
+                          title={tx('暂无流水')}
+                          description={tx('调整筛选条件或先录入一笔交易、资金流水或公司行为。')}
                           className="border-none bg-transparent px-3 py-6 shadow-none"
                         />
                       ) : null}
@@ -2963,15 +2966,15 @@ const PortfolioPage: React.FC = () => {
               )}
             </div>
             <div className="flex items-center justify-between text-xs text-secondary">
-              <span>第 {eventPage} / {totalEventPages} 页</span>
+              <span>{tx('第')} {eventPage} / {totalEventPages} {tx('页')}</span>
               <div className="flex gap-2">
                 <button type="button" className="btn-secondary text-xs px-3 py-1" disabled={eventPage <= 1}
                   onClick={() => setEventPage((prev) => Math.max(1, prev - 1))}>
-                  上一页
+                  {tx('上一页')}
                 </button>
                 <button type="button" className="btn-secondary text-xs px-3 py-1" disabled={eventPage >= totalEventPages}
                   onClick={() => setEventPage((prev) => Math.min(totalEventPages, prev + 1))}>
-                  下一页
+                  {tx('下一页')}
                 </button>
               </div>
             </div>
@@ -2980,10 +2983,10 @@ const PortfolioPage: React.FC = () => {
       </section>
       <ConfirmDialog
         isOpen={Boolean(pendingDelete)}
-        title="删除错误流水"
-        message={pendingDelete?.message || '确认删除这条流水吗？'}
-        confirmText={deleteLoading ? '删除中...' : '确认删除'}
-        cancelText="取消"
+        title={tx('删除错误流水')}
+        message={pendingDelete?.message || tx('确认删除这条流水吗？')}
+        confirmText={deleteLoading ? tx('删除中...') : tx('确认删除')}
+        cancelText={tx('取消')}
         isDanger
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => {

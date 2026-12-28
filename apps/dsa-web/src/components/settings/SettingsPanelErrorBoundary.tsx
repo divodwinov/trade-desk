@@ -3,6 +3,7 @@ import type { ErrorInfo, ReactNode } from 'react';
 import { InlineAlert } from '../common';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { cn } from '../../utils/cn';
+import { enText } from '../../i18n/indonesian';
 
 interface SettingsPanelErrorBoundaryProps {
   title: string;
@@ -131,13 +132,13 @@ class SettingsPanelErrorBoundaryImpl extends Component<
 
 export const SettingsPanelErrorBoundary = (props: SettingsPanelErrorBoundaryProps) => {
   const { language } = useUiLanguage();
-  const labels: SettingsPanelErrorBoundaryLabels = language === 'en'
+  const labels: SettingsPanelErrorBoundaryLabels = language !== 'zh'
     ? {
-        loadFailedSuffix: ' failed to load',
-        runtimeErrorMessage: 'This settings area hit a frontend runtime error. Other settings remain usable.',
-        defaultDiagnosticHint: 'Provide the release version, runtime environment, and trigger path to help diagnose the issue.',
-        errorSummaryPrefix: 'Error summary: ',
-        unknownRuntimeError: 'Unknown frontend runtime error',
+        loadFailedSuffix: enText(language, ' failed to load'),
+        runtimeErrorMessage: enText(language, 'This settings area hit a frontend runtime error. Other settings remain usable.'),
+        defaultDiagnosticHint: enText(language, 'Provide the release version, runtime environment, and trigger path to help diagnose the issue.'),
+        errorSummaryPrefix: enText(language, 'Error summary: '),
+        unknownRuntimeError: enText(language, 'Unknown frontend runtime error'),
       }
     : {
         loadFailedSuffix: '加载失败',

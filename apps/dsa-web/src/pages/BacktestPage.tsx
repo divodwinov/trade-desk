@@ -54,7 +54,8 @@ function phaseLabel(row: BacktestResultItem, language: UiLanguage): string {
     return label
       .replace('市场阶段: ', '')
       .replace('市场阶段：', '')
-      .replace('Market phase: ', '');
+      .replace('Market phase: ', '')
+      .replace('Fase pasar: ', '');
   }
   return (row.marketPhase ? BACKTEST_PHASE_LABELS[language][row.marketPhase] : undefined) || row.marketPhase || '--';
 }

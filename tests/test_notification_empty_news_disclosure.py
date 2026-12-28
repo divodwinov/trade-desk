@@ -35,6 +35,14 @@ KO_ZERO_HIT_DISCLOSURE = (
     "⚠️ 이번 분석에서 사용 가능한 뉴스 데이터를 가져오지 못해 "
     "아래 결론에는 뉴스 근거를 반영하지 않았습니다."
 )
+ID_NO_CHANNEL_DISCLOSURE = (
+    "⚠️ Sumber pencarian berita belum diatur; "
+    "analisis ini tidak memakai bukti dari berita."
+)
+ID_ZERO_HIT_DISCLOSURE = (
+    "⚠️ Tidak ada data berita yang bisa diambil kali ini; "
+    "kesimpulan di bawah tidak memakai bukti dari berita."
+)
 KO_NO_CHANNEL_DISCLOSURE = (
     "⚠️ 뉴스 검색 채널이 설정되지 않아 이번 분석에는 "
     "뉴스 근거를 반영하지 않았습니다."
@@ -314,6 +322,7 @@ class SupportedLanguageDisclosureTestCase(unittest.TestCase):
         "zh": (NO_CHANNEL_DISCLOSURE, ZERO_HIT_DISCLOSURE),
         "en": (EN_NO_CHANNEL_DISCLOSURE, EN_ZERO_HIT_DISCLOSURE),
         "ko": (KO_NO_CHANNEL_DISCLOSURE, KO_ZERO_HIT_DISCLOSURE),
+        "id": (ID_NO_CHANNEL_DISCLOSURE, ID_ZERO_HIT_DISCLOSURE),
     }
 
     def setUp(self):

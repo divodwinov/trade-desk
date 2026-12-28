@@ -1,7 +1,9 @@
+import { enText, withIndonesian } from '../i18n/indonesian';
+import { SETTING_TITLES_ID } from '../i18n/settingTitlesId';
 import type { SetupStatusResponse, SystemConfigCategory } from '../types/systemConfig';
 import type { UiLanguage } from '../i18n/uiText';
 
-const categoryTitleMap: Record<UiLanguage, Record<SystemConfigCategory, string>> = {
+const categoryTitleMap: Record<UiLanguage, Record<SystemConfigCategory, string>> = withIndonesian({
   zh: {
   base: '基础设置',
   data_source: '数据源',
@@ -22,9 +24,9 @@ const categoryTitleMap: Record<UiLanguage, Record<SystemConfigCategory, string>>
     backtest: 'Backtest',
     uncategorized: 'Other',
   },
-};
+});
 
-const categoryDescriptionMap: Record<UiLanguage, Partial<Record<SystemConfigCategory, string>>> = {
+const categoryDescriptionMap: Record<UiLanguage, Partial<Record<SystemConfigCategory, string>>> = withIndonesian({
   zh: {
   base: '管理自选股与基础运行参数。',
   data_source: '管理行情数据源与优先级策略。',
@@ -45,7 +47,7 @@ const categoryDescriptionMap: Record<UiLanguage, Partial<Record<SystemConfigCate
     backtest: 'Manage backtest switches, evaluation windows, and engine parameters.',
     uncategorized: 'Other uncategorized settings.',
   },
-};
+});
 
 const fieldTitleMap: Record<string, string> = {
   STOCK_LIST: '自选股列表',
@@ -423,6 +425,8 @@ const fieldOptionLabelMap: Record<string, Record<string, string>> = {
     zh: '中文',
     en: '英文',
     ko: '韩文',
+    id: '印尼文',
+    indonesian: '印尼文',
     chinese: '中文',
     english: '英文',
   },
@@ -506,6 +510,8 @@ const fieldOptionLabelMapEn: Record<string, Record<string, string>> = {
     zh: 'Chinese',
     en: 'English',
     ko: 'Korean',
+    id: 'Indonesian',
+    indonesian: 'Indonesian',
     chinese: 'Chinese',
     english: 'English',
   },
@@ -597,6 +603,11 @@ export function getFieldTitleZh(key: string, fallback?: string): string {
   return fieldTitleMap[key] || fallback || key;
 }
 
+/** Title of a setting outside the Chinese interface; the server only sends English ones. */
+export function getFieldTitleFallback(language: UiLanguage, key: string, englishTitle: string): string {
+  return (language === 'id' && SETTING_TITLES_ID[key]) || englishTitle;
+}
+
 export function getFieldDescriptionZh(key: string, fallback?: string): string {
   return fieldDescriptionMap[key] || fallback || '';
 }
@@ -605,13 +616,13 @@ export function getFieldOptionLabelZh(key: string, value: string, fallbackLabel?
   return getFieldOptionLabel(key, value, fallbackLabel, 'zh');
 }
 
-export function getFieldOptionLabel(
+function findFieldOptionLabel(
   key: string,
   value: string,
-  fallbackLabel?: string,
-  locale: UiLanguage = 'zh',
+  fallbackLabel: string | undefined,
+  locale: UiLanguage,
 ): string {
-  const map = locale === 'en' ? fieldOptionLabelMapEn[key] : fieldOptionLabelMap[key];
+  const map = locale !== 'zh' ? fieldOptionLabelMapEn[key] : fieldOptionLabelMap[key];
   if (!map) {
     return fallbackLabel ?? value;
   }
@@ -631,19 +642,100 @@ export function getFieldOptionLabel(
   return fallbackLabel ?? value;
 }
 
-/** Show the English setup-check texts the API sends when the UI is in English. */
+export function getFieldOptionLabel(
+  key: string,
+  value: string,
+  fallbackLabel?: string,
+  locale: UiLanguage = 'zh',
+): string {
+  return enText(locale, findFieldOptionLabel(key, value, fallbackLabel, locale));
+}
+
+/** Setup-check texts the API sends in English; `{name}` marks the parts the server fills in. */
+const EN_SETUP_TEXT = [
+  'The primary model is not in the current LiteLLM YAML model_list.',
+  'The primary model is not in the model list of any enabled channel.',
+  'The primary model has no usable channel or matching API key.',
+  'No primary model configured yet.',
+  '{backend} local generation backend is enabled (experimental/limited).',
+  'codex_cli is selected, but the codex executable is not on the DSA backend process PATH.',
+  '{backend} is selected, but the {executable} executable was not found.',
+  'Make sure Codex CLI is installed in a directory on the backend PATH; for the desktop app, quit fully and reopen it. Opening an interactive Codex CLI window does not change the PATH of a running backend; if it still fails once found, check the Codex CLI login, or set GENERATION_BACKEND back to litellm.',
+  'Install and sign in to the CLI first, or set GENERATION_BACKEND back to litellm.',
+  'Primary LLM channel',
+  'Configure LITELLM_MODEL, LLM_CHANNELS, LITELLM_CONFIG or a legacy provider API key.',
+  'Agent model configured: {model}',
+  'Regular analysis uses Codex CLI; Agent tool calls still use the LiteLLM primary model: {model}',
+  'Agent channel',
+  'Agent model {model} has no usable channel or matching API key.',
+  'Adjust AGENT_LITELLM_MODEL or complete the matching channel configuration.',
+  'Agent tool calls do not support the {backend} text-only backend yet.',
+  'Set AGENT_GENERATION_BACKEND to auto or litellm, and configure a LiteLLM tool-calling channel.',
+  'The Agent has no separate model, and the primary LLM channel is not available yet.',
+  'Complete the primary LLM channel configuration first.',
+  'Agent model {model} only has a Hermes deployment; Phase 3 does not support Agent tool calls.',
+  'Choose a non-Hermes Agent model, or add a non-Hermes deployment to the mixed route.',
+  'Agent tool calls need a LiteLLM model configuration; a local CLI primary backend is not inherited automatically.',
+  'To use the Ask-Stock Agent, configure a LiteLLM model, or set AGENT_GENERATION_BACKEND to litellm and complete its model configuration.',
+  'No separate Agent model is configured; it inherits the primary LLM channel.',
+  'AGENT_GENERATION_BACKEND is set to litellm, but no usable LiteLLM model configuration was found.',
+  'To use the Ask-Stock Agent, configure AGENT_LITELLM_MODEL, LITELLM_MODEL, LLM_CHANNELS or LITELLM_CONFIG.',
+  'Hermes Phase 3 does not support Agent tool calls, and the inherited primary model has no non-Hermes deployment.',
+  'Choose a non-Hermes Agent model, or configure a mixed Agent route that includes a non-Hermes deployment.',
+  'Regular analysis uses Codex CLI, but the LiteLLM Agent path inherits a Hermes-only model, and Hermes Phase 3 does not support Agent tool calls.',
+  'To use the Ask-Stock Agent, configure a non-Hermes AGENT_LITELLM_MODEL, or a mixed Agent route that includes a non-Hermes deployment.',
+  'Watchlist',
+  'STOCK_LIST is empty.',
+  'Add at least one stock for the first test run.',
+  '{count} stock(s) configured.',
+  'Notification channels',
+  'Notifications are optional; the first run works without them.',
+  'Configure Feishu, DingTalk, Telegram, email or another channel later when you want push notifications.',
+  'At least one notification channel is configured.',
+  'Database path is usable: {path}',
+  'The database parent directory can be created: {path}',
+  'Database / local storage',
+  'The database parent directory is not usable: {path}',
+  'Check DATABASE_PATH or the parent directory permissions.',
+  'Database path is a broken symlink: {path}',
+  'Set DATABASE_PATH to a usable SQLite file path.',
+  'Database path check failed: {reason}',
+  'The database parent directory is not writable: {path}',
+  'Adjust DATABASE_PATH or the directory permissions.',
+  'Database path points to a directory or a non-regular file: {path}',
+  'Set DATABASE_PATH to a SQLite file path (for example ./data/stock_analysis.db).',
+  'The database file or its directory is not writable: {path}',
+  'Detected {source}: {model}',
+];
+
+function localizeSetupText(text: string, locale: UiLanguage): string {
+  if (locale !== 'id') return text;
+  for (const template of EN_SETUP_TEXT) {
+    const names = [...template.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
+    const pattern = template
+      .split(/\{\w+\}/)
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('(.+)');
+    const match = new RegExp(`^${pattern}$`).exec(text);
+    if (match) return enText(locale, template, Object.fromEntries(names.map((name, index) => [name, match[index + 1]])));
+  }
+  return text;
+}
+
+/** Show the English setup-check texts the API sends unless the UI is in Chinese (Indonesian is translated here). */
 export function localizeSetupStatus(
   status: SetupStatusResponse | null,
   locale: UiLanguage,
 ): SetupStatusResponse | null {
-  if (!status || locale !== 'en') return status;
+  if (!status || locale === 'zh') return status;
+  const localize = (english: string | null | undefined, fallback: string) => localizeSetupText(english || fallback, locale);
   return {
     ...status,
     checks: status.checks.map((check) => ({
       ...check,
-      title: check.titleEn || check.title,
-      message: check.messageEn || check.message,
-      nextStep: check.nextStep ? check.nextStepEn || check.nextStep : check.nextStep,
+      title: localize(check.titleEn, check.title),
+      message: localize(check.messageEn, check.message),
+      nextStep: check.nextStep ? localize(check.nextStepEn, check.nextStep) : check.nextStep,
     })),
   };
 }

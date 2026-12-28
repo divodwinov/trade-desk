@@ -19,7 +19,7 @@ from src.formatters import email_dark_mode_css, extract_market_review_summary_li
 
 logger = logging.getLogger(__name__)
 
-_HTML_LANG = {"zh": "zh-CN", "en": "en", "ko": "ko"}
+_HTML_LANG = {"zh": "zh-CN", "en": "en", "id": "id", "ko": "ko"}
 
 _UI_TEXT: Dict[str, Dict[str, str]] = {
     "zh": {
@@ -94,6 +94,43 @@ _UI_TEXT: Dict[str, Dict[str, str]] = {
         "sell_pill": "Sell",
         "alert_pill": "Alerts",
         "generated_at": "Generated",
+        "analysis_model": "Model",
+    },
+    "id": {
+        "eyebrow_dashboard": "RINGKASAN KEPUTUSAN",
+        "eyebrow_market": "ULASAN PASAR",
+        "market_breadth": "Luas Pasar & Nilai Transaksi",
+        "major_indices": "Indeks Utama",
+        "leading_prefix": "Terkuat ",
+        "lagging_prefix": "Tertinggal ",
+        "market_summary": "Poin Penting Sesi",
+        "overview_strip": "Ringkasan Daftar Pantauan",
+        "score_label": "Skor",
+        "core_conclusion": "Tesis Utama",
+        "time_sensitivity": "Horizon",
+        "risk_alerts": "Peringatan Risiko",
+        "battle_levels": "Level Eksekusi",
+        "position_discipline": "Posisi & Disiplin Risiko",
+        "suggested_position": "Posisi",
+        "entry_plan": "Rencana Masuk",
+        "risk_control": "Kendali Risiko",
+        "no_position": "Belum Punya",
+        "has_position": "Sudah Punya",
+        "signal_attribution": "Asal Sinyal",
+        "strongest_bull": "Bullish Terkuat",
+        "strongest_bear": "Bearish Terkuat",
+        "checklist": "Daftar Periksa",
+        "market_and_tech": "Ringkasan Harga & Teknikal",
+        "intel_and_catalysts": "Katalis & Kabar",
+        "catalysts": "Katalis Positif",
+        "financials": "Keuangan & Dividen",
+        "related_boards": "Sektor Terkait",
+        "data_sources": "Sumber Data",
+        "buy_pill": "Beli",
+        "hold_pill": "Pantau",
+        "sell_pill": "Jual",
+        "alert_pill": "Peringatan",
+        "generated_at": "Dibuat",
         "analysis_model": "Model",
     },
     "ko": {

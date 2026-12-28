@@ -73,6 +73,9 @@ class BacktestEngine:
         "strong buy",
         "buy",
         "add",
+        "sangat beli",
+        "beli",
+        "tambah",
     )
     _BEARISH_KEYWORDS = (
         "卖出",
@@ -82,6 +85,9 @@ class BacktestEngine:
         "strong sell",
         "sell",
         "reduce",
+        "sangat jual",
+        "jual",
+        "kurangi",
     )
     _HOLD_KEYWORDS = (
         "持有",
@@ -92,11 +98,16 @@ class BacktestEngine:
         "range-bound watch",
         "shakeout watch",
         "hold and watch",
+        "tahan",
+        "pertahankan",
     )
     _WAIT_KEYWORDS = (
         "观望",
         "等待",
         "wait",
+        "pantau",
+        "tunggu",
+        "hindari",
     )
 
     # Negation prefixes (trailing spaces stripped for suffix-matching against prefix text).
@@ -105,6 +116,20 @@ class BacktestEngine:
     _NEGATION_PATTERNS = (
         "not", "don't", "do not", "no", "never", "avoid",  # English
         "不要", "不", "别", "勿", "没有",  # Chinese
+        "jangan",
+        "tidak",
+        "tidak perlu",
+        "tidak disarankan",
+        "belum",
+        "belum perlu",
+        "bukan",
+        "hindari",
+        "jangan langsung",
+        "jangan segera",
+        "jangan buru buru",
+        "jangan terburu buru",
+        "jangan dulu",
+        "tidak perlu buru buru",
     )
 
     _NEGATION_CONNECTOR_WORDS = (

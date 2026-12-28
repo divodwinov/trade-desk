@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Mapping, Optional, 
 from src.config import get_config
 from src.market_phase_summary import format_public_market_status_line, format_public_phase_pack_excerpt
 from src.report_language import (
+    SUPPORTED_REPORT_LANGUAGES,
     get_localized_stock_name,
     get_report_labels,
     get_signal_level,
@@ -104,9 +105,9 @@ _SNIPER_LABEL_PREFIX_KEYS = ("ideal_buy_label", "secondary_buy_label", "stop_los
 
 
 def _build_sniper_label_prefixes() -> Tuple[str, ...]:
-    """Collect "<label>：" / "<label>:" prefixes for every report language (zh/en/ko)."""
+    """Collect "<label>：" / "<label>:" prefixes for every report language ."""
     labels: List[str] = ["理想买入点", "次优买入点", "止损位", "目标位", "Ideal Entry", "Secondary Entry", "Stop Loss", "Target"]
-    for lang in ("zh", "en", "ko"):
+    for lang in SUPPORTED_REPORT_LANGUAGES:
         lang_labels = get_report_labels(lang)
         labels.extend(str(lang_labels.get(key) or "") for key in _SNIPER_LABEL_PREFIX_KEYS)
     unique = [label for label in dict.fromkeys(labels) if label]

@@ -548,8 +548,9 @@ def resolve_skill_instructions_for_language(
     zh_rendered = render_skill_instructions(skill_manager, "zh", fallback=current_instructions)
     en_rendered = render_skill_instructions(skill_manager, "en", fallback=current_instructions)
     ko_rendered = render_skill_instructions(skill_manager, "ko", fallback=current_instructions)
-    if current_instructions not in {zh_rendered, en_rendered, ko_rendered}:
+    id_rendered = render_skill_instructions(skill_manager, "id", fallback=current_instructions)
+    if current_instructions not in {zh_rendered, en_rendered, ko_rendered, id_rendered}:
         return current_instructions
     if lang == "zh":
         return zh_rendered
-    return en_rendered if lang == "en" else ko_rendered
+    return {"en": en_rendered, "ko": ko_rendered, "id": id_rendered}[lang]

@@ -1,27 +1,30 @@
 import type { AnalysisReport } from '../types/analysis';
 import type { UiLanguage } from '../i18n/uiText';
+import { enText } from '../i18n/indonesian';
 
 export function getSampleAnalysisReport(language: UiLanguage): AnalysisReport {
-  if (language === 'en') {
+  if (language !== 'zh') {
+    const text = (english: string) => enText(language, english);
     return {
       meta: {
         queryId: 'sample-demo',
         stockCode: 'AAPL',
-        stockName: 'Apple Inc. (Sample)',
+        stockName: text('Apple Inc. (Sample)'),
         reportType: 'detailed',
-        reportLanguage: 'en',
+        reportLanguage: language,
         createdAt: '2026-11-20T08:00:00Z',
         currentPrice: 228.45,
         changePct: 1.42,
         assetType: 'stock',
       },
       summary: {
-        analysisSummary:
+        analysisSummary: text(
           'Sample report preview (demo data): Trend remains constructive above short-term moving averages with balanced volume; wait for pullbacks near support rather than chasing breakouts.',
-        operationAdvice: 'Watch / Scale in on pullback',
+        ),
+        operationAdvice: text('Watch / Scale in on pullback'),
         action: 'watch',
-        actionLabel: 'Watch (Sample)',
-        trendPrediction: 'Constructive consolidation above key support',
+        actionLabel: text('Watch (Sample)'),
+        trendPrediction: text('Constructive consolidation above key support'),
         sentimentScore: 68,
         sentimentLabel: 'Neutral',
       },
@@ -33,8 +36,8 @@ export function getSampleAnalysisReport(language: UiLanguage): AnalysisReport {
       },
       details: {
         belongBoards: [
-          { name: 'Consumer Tech (Demo)', type: 'industry' },
-          { name: 'On-Device AI (Demo)', type: 'concept' },
+          { name: text('Consumer Tech (Demo)'), type: 'industry' },
+          { name: text('On-Device AI (Demo)'), type: 'concept' },
         ],
       },
     };

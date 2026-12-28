@@ -660,7 +660,7 @@ const HomePage: React.FC = () => {
     const requiredNeedsAction = localizeSetupStatus(setupStatus, uiLanguage)!.checks
       .filter((check) => check.required && check.status === 'needs_action')
       .map((check) => check.title);
-    return requiredNeedsAction.slice(0, 3).join(uiLanguage === 'en' ? ', ' : '、');
+    return requiredNeedsAction.slice(0, 3).join(uiLanguage !== 'zh' ? ', ' : '、');
   }, [setupStatus, uiLanguage]);
 
   const handleCompletedTaskDataRefreshStarted = useCallback((task: TaskInfo) => {
@@ -1743,7 +1743,7 @@ const HomePage: React.FC = () => {
     && watchlistRows.length === 0
     && activeTasks.length === 0;
   const showBoard = homeView === 'board' && !boardIsEmpty && !marketReviewReport && !samplePreviewOpen;
-  // The board only needs a model to work; an unconfigured chat agent is no reason to nag here.
+  // Analysis only needs a model and stocks; an unconfigured chat agent is no reason to warn here.
   const setupBlocksAnalysis = setupStatus?.checks.some(
     (check) => check.required && check.status === 'needs_action' && !/agent/i.test(check.key),
   ) ?? false;
@@ -1983,7 +1983,7 @@ const HomePage: React.FC = () => {
           </div>
         ) : null}
 
-        {setupNeedsAction && (!showBoard || setupBlocksAnalysis) ? (
+        {setupBlocksAnalysis ? (
           <div className="px-3 pb-2 md:px-4">
             <InlineAlert
               variant="warning"

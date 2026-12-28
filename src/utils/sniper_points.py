@@ -119,6 +119,32 @@ def _extract_candidates(segment: str) -> Tuple[List[float], List[float]]:
     return currency_tagged, plain
 
 
+# Indonesian price notation: "5.975,00", "1.250.000" or "45835,83".
+_INDONESIAN_GROUPED_RE = re.compile(r"(?<![\d.,A-Za-z])\d{1,3}(?:\.\d{3})+,\d+(?!\d)|(?<![\d.,A-Za-z])\d{1,3}(?:\.\d{3}){2,}(?![\d.])")
+_INDONESIAN_DECIMAL_RE = re.compile(r"(?<![\d.,A-Za-z])(\d{3,}),(\d{1,2})(?![\d,])")
+_THREE_DECIMALS_RE = re.compile(r"(?<![\d.,A-Za-z])[1-9]\d{0,2}\.\d{3}(?![\d.,]\d|\d|\s*%)")
+
+
+def to_plain_price_text(text: str, reference_price: Optional[float] = None) -> str:
+    """Rewrite Indonesian number notation as plain numbers ("5.975,00" -> "5975.00").
+
+    "5.855" can mean 5855 or 5.855; it is only rewritten when ``reference_price``
+    shows that the thousands reading is the closer one.
+    """
+    text = _INDONESIAN_GROUPED_RE.sub(lambda m: m.group().replace(".", "").replace(",", "."), text)
+    text = _INDONESIAN_DECIMAL_RE.sub(r"\1.\2", text)
+    if not reference_price or reference_price <= 0:
+        return text
+
+    def resolve(match: re.Match) -> str:
+        token = match.group()
+        as_decimal, as_thousands = float(token), float(token.replace(".", ""))
+        closer = abs(math.log(as_thousands / reference_price)) < abs(math.log(as_decimal / reference_price))
+        return token.replace(".", "") if closer else token
+
+    return _THREE_DECIMALS_RE.sub(resolve, text)
+
+
 def parse_sniper_value(value: Any) -> Optional[float]:
     """Parse a sniper point value from report text into a positive price."""
 
@@ -128,7 +154,7 @@ def parse_sniper_value(value: Any) -> Optional[float]:
         parsed = float(value)
         return parsed if math.isfinite(parsed) and parsed > 0 else None
 
-    text = _THOUSANDS_COMMA_RE.sub("", str(value).strip())
+    text = _THOUSANDS_COMMA_RE.sub("", to_plain_price_text(str(value).strip()))
     if text in _EMPTY_SNIPER_TOKENS:
         return None
 

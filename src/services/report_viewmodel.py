@@ -776,15 +776,17 @@ def build_dashboard_viewmodel(
 _BOARD_KIND_LABELS = {
     "zh": {"concept": "题材", "sector": "行业板块"},
     "en": {"concept": "Themes", "sector": "Sectors"},
+    "id": {"concept": "Tema", "sector": "Sektor"},
     "ko": {"concept": "테마", "sector": "업종"},
 }
 _BREADTH_LABELS = {
     "zh": ("上涨", "下跌", "平盘", "涨停", "跌停", "成交额"),
     "en": ("Advancers", "Decliners", "Unchanged", "Limit Up", "Limit Down", "Turnover"),
+    "id": ("Naik", "Turun", "Tidak Berubah", "Batas Atas", "Batas Bawah", "Nilai Transaksi"),
     "ko": ("상승", "하락", "보합", "상한가", "하한가", "거래대금"),
 }
-_REVIEW_TITLES = {"zh": "大盘复盘", "en": "Market Review", "ko": "시장 리뷰"}
-_AMOUNT_UNITS = {"zh": "亿", "en": " 100M CNY", "ko": "억"}
+_REVIEW_TITLES = {"zh": "大盘复盘", "en": "Market Review", "id": "Ulasan Pasar", "ko": "시장 리뷰"}
+_AMOUNT_UNITS = {"zh": "亿", "en": " 100M CNY", "id": " ratus juta CNY", "ko": "억"}
 
 
 def _board_movers(rows: Any) -> Tuple[BoardMoverVM, ...]:
@@ -826,9 +828,9 @@ def build_market_review_viewmodel(
         amplitude, _ = _format_pct(getattr(index, "amplitude", None), signed=False)
         amount = _to_float(getattr(index, "amount", None))
         extras = _compact((
-            _metric("振幅" if lang == "zh" else ("Amplitude" if lang == "en" else "진폭"), amplitude if amplitude != "0.00%" else ""),
+            _metric({"zh": "振幅", "en": "Amplitude", "id": "Amplitudo", "ko": "진폭"}[lang], amplitude if amplitude != "0.00%" else ""),
             _metric(
-                "成交额" if lang == "zh" else ("Turnover" if lang == "en" else "거래대금"),
+                {"zh": "成交额", "en": "Turnover", "id": "Nilai Transaksi", "ko": "거래대금"}[lang],
                 _format_index_amount(amount, lang),
             ),
         ))

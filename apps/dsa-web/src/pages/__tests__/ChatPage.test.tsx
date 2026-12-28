@@ -1119,7 +1119,7 @@ describe('ChatPage', () => {
 
     // Quick questions stay verbatim: the server confirms the target stock from
     // the Chinese message text, so only the strategy label is translated.
-    fireEvent.click(screen.getByRole('button', { name: '用缠论分析茅台' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze Kweichow Moutai with Chan theory' }));
 
     await waitFor(() => {
       expect(mockStartStream).toHaveBeenCalledWith(

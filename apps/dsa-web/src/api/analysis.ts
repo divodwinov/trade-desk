@@ -14,6 +14,7 @@ import type {
 } from '../types/analysis';
 import type { RunFlowSnapshot } from '../types/runFlow';
 import { serializeMarketReviewRegions } from '../utils/marketReviewRegion';
+import { enText } from '../i18n/indonesian';
 
 // ============ API Interfaces ============
 
@@ -121,8 +122,8 @@ export const analysisApi = {
         : String(response.data?.message || '');
       throw new Error(
         message || (
-          resolveActiveUiLanguage() === 'en'
-            ? 'Market review is already running; please try again later'
+          resolveActiveUiLanguage() !== 'zh'
+            ? enText(resolveActiveUiLanguage(), 'Market review is already running; please try again later')
             : '大盘复盘正在执行中，请稍后再试'
         ),
       );
@@ -203,8 +204,8 @@ export class DuplicateTaskError extends Error {
   existingTaskId: string;
 
   constructor(stockCode: string, existingTaskId: string, message?: string) {
-    const fallbackMessage = resolveActiveUiLanguage() === 'en'
-      ? `Stock ${stockCode} is already being analyzed`
+    const fallbackMessage = resolveActiveUiLanguage() !== 'zh'
+      ? enText(resolveActiveUiLanguage(), 'Stock {code} is already being analyzed', { code: stockCode })
       : `股票 ${stockCode} 正在分析中`;
     super(message || fallbackMessage);
     this.name = 'DuplicateTaskError';

@@ -26,6 +26,7 @@ from data_provider.board_rankings import (
 )
 from src.notification import NotificationService
 from src.market_analyzer import MarketAnalyzer, MarketIndex, MarketOverview
+from src.market_review_indonesian import to_indonesian_shell
 from src.report_language import normalize_report_language
 from src.search_service import SearchService
 from src.analyzer import AnalysisResult, GeminiAnalyzer
@@ -365,6 +366,19 @@ def _get_market_review_text(language: str) -> dict[str, str]:
             "au_title": "# Australian ASX Market Recap",
             "separator": "> Next market recap follows",
         }
+    if normalized == "id":
+        return {
+            "root_title": "# 🎯 Ulasan Pasar",
+            "push_title": "🎯 Ulasan Pasar",
+            "cn_title": "# Ulasan Pasar A-share Tiongkok",
+            "us_title": "# Ulasan Pasar AS",
+            "hk_title": "# Ulasan Pasar Hong Kong",
+            "jp_title": "# Ulasan Pasar Jepang",
+            "kr_title": "# Ulasan Pasar Korea",
+            "tw_title": "# Ulasan Pasar Taiwan",
+            "au_title": "# Ulasan Pasar ASX Australia",
+            "separator": "> Ulasan pasar berikutnya",
+        }
     if normalized == "ko":
         return {
             "root_title": "# 🎯 시황 리뷰",
@@ -417,7 +431,13 @@ def _resolve_market_review_regions(raw_region: Optional[str]) -> list[str]:
 
 def _get_market_review_progress_text(language: str, stage: str) -> str:
     normalized = normalize_report_language(language)
-    if normalized in ("en", "ko"):
+    if normalized == "id":
+        messages = {
+            "prepare": "Menyiapkan data ulasan pasar...",
+            "save": "Menyimpan laporan dan riwayat ulasan pasar...",
+            "notify": "Mengirim notifikasi ulasan pasar...",
+        }
+    elif normalized in ("en", "ko"):
         messages = {
             "prepare": "Preparing market review data...",
             "save": "Saving market review report and history...",
@@ -434,7 +454,7 @@ def _get_market_review_progress_text(language: str, stage: str) -> str:
 
 def _get_market_review_progress_label(language: str, market: str, zh_label: str) -> str:
     normalized = normalize_report_language(language)
-    if normalized in ("en", "ko"):
+    if normalized in ("en", "ko", "id"):
         labels = {
             "cn": "A-share",
             "hk": "HK",
@@ -1082,7 +1102,7 @@ def _render_sector_payload_markdown_block(
     if not sector_block:
         return ""
     language = normalize_report_language(payload.get("language"))
-    title = "Sector Highlights" if language == "en" else "板块主线"
+    title = {"en": "Sector Highlights", "id": "Sorotan Sektor"}.get(language, "板块主线")
     heading = f"{title_prefix} / {title}" if title_prefix else title
     return f"### {heading}\n\n{sector_block}".strip()
 
@@ -1094,6 +1114,7 @@ def _markdown_has_sector_table(markdown: Any, *, title_prefix: str = "", part: s
         prefixed_markers = (
             f"### {title} / 板块主线",
             f"### {title} / Sector Highlights",
+            f"### {title} / Sorotan Sektor",
         )
         if any(marker in text for marker in prefixed_markers):
             return True
@@ -1145,6 +1166,9 @@ _INDUSTRY_SECTOR_MARKERS = (
     "| 排名 | 板块 |",
     "| 排名 | 行业板块 |",
     "| Rank | Sector |",
+    "#### Sektor Terkuat",
+    "#### Sektor Tertinggal",
+    "| Peringkat | Sektor |",
 )
 
 # OR-COR-9bf864ce：两条生成路径（正文 _build_sector_block 与兜底 _render_sector_payload_block）
@@ -1167,6 +1191,9 @@ _CONCEPT_SECTOR_MARKERS = (
     "| 排名 | 概念 |",
     "| Rank | Theme |",
     "| Rank | Concept |",
+    "#### Tema Terkuat",
+    "#### Tema Tertinggal",
+    "| Peringkat | Tema |",
 )
 
 
@@ -1211,7 +1238,9 @@ def _render_sector_payload_block(
         for row in concept_top + concept_bottom
     ):
         lines.append(
-            "Source: Eastmoney board-movers sample, ranked by price change."
+            to_indonesian_shell("Source: Eastmoney board-movers sample, ranked by price change.")
+            if language == "id"
+            else "Source: Eastmoney board-movers sample, ranked by price change."
             if language == "en" else "口径：东方财富板块异动样本，按涨跌幅排序。"
         )
 
@@ -1228,6 +1257,10 @@ def _render_sector_payload_block(
         if language == "en":
             label = "Theme" if name_label == "题材" else "Sector"
             lines.extend([f"#### {heading_en}", f"| Rank | {label} | Change |", "|------|--------|--------|"])
+        elif language == "id":
+            label = "Tema" if name_label == "题材" else "Sektor"
+            position = "Terkuat" if heading_en.startswith("Leading") else "Tertinggal"
+            lines.extend([f"#### {label} {position}", f"| Peringkat | {label} | Perubahan |", "|------|--------|--------|"])
         else:
             lines.extend([f"#### {heading_zh}", f"| 排名 | {name_label} | 涨跌幅 |", "|------|------|--------|"])
         for rank, item in enumerate(rows[:5], 1):
@@ -1280,6 +1313,10 @@ def _persist_market_review_history(
             stock_name = "Market Review"
             operation_advice = "View review"
             trend_prediction = "Market review"
+        elif report_language == "id":
+            stock_name = "Ulasan Pasar"
+            operation_advice = "Lihat ulasan"
+            trend_prediction = "Ulasan pasar"
         elif report_language == "ko":
             stock_name = "시황 리뷰"
             operation_advice = "리뷰 보기"
@@ -1393,6 +1430,7 @@ def _build_market_review_context_overview(
 
     label = (
         "Market review" if report_language == "en"
+        else "Ulasan pasar" if report_language == "id"
         else "시황 리뷰" if report_language == "ko"
         else "大盘复盘"
     )
@@ -1434,6 +1472,8 @@ def _summarize_market_review(review_report: str, report_language: str) -> str:
             return text[:200]
     if report_language == "en":
         return "Market review report generated."
+    if report_language == "id":
+        return "Laporan ulasan pasar sudah dibuat."
     if report_language == "ko":
         return "시황 리뷰 리포트가 생성되었습니다."
     return "大盘复盘报告已生成。"

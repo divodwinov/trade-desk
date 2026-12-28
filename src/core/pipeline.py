@@ -2795,7 +2795,7 @@ class StockAnalysisPipeline:
                 initial_context["analysis_memory_section"] = analysis_memory_section
 
             # 运行 Agent
-            if report_language in ("en", "ko"):
+            if report_language in ("en", "ko", "id"):
                 message = f"Analyze stock {code} ({stock_name}) and return the full decision dashboard JSON."
             else:
                 message = f"请分析股票 {code} ({stock_name})，并生成决策仪表盘报告。"
@@ -3790,6 +3790,7 @@ class StockAnalysisPipeline:
             if not result.error_message:
                 result.error_message = (
                     "Agent failed to generate a valid decision dashboard" if report_language == "en"
+                    else "Agent gagal membuat dasbor keputusan yang valid" if report_language == "id"
                     else "에이전트가 유효한 결정 대시보드를 생성하지 못했습니다" if report_language == "ko"
                     else "Agent 未能生成有效的决策仪表盘"
                 )
@@ -3936,7 +3937,7 @@ class StockAnalysisPipeline:
             return ""
         trend_status = getattr(trend_result, "trend_status", None)
         value = getattr(trend_status, "value", None) or str(trend_status or "").strip()
-        if report_language != "en":
+        if report_language not in ("en", "id"):
             return value
         return localize_trend_prediction(value, report_language)
 
@@ -4024,6 +4025,8 @@ class StockAnalysisPipeline:
         if trend and advice:
             if report_language == "en":
                 return f"Trend view: {trend}; action advice: {advice}."
+            if report_language == "id":
+                return f"Pandangan tren: {trend}; saran tindakan: {advice}."
             if report_language == "ko":
                 return f"추세 결론: {trend}; 대응 전략: {advice}."
             return f"趋势结论：{trend}；操作建议：{advice}。"
@@ -4066,6 +4069,7 @@ class StockAnalysisPipeline:
                 report_language,
             ) or (
                 "Analysis pending" if report_language == "en"
+                else "Analisis belum lengkap" if report_language == "id"
                 else "분석 보완 예정" if report_language == "ko"
                 else "分析待补充"
             )

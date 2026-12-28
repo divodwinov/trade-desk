@@ -73,7 +73,7 @@ def _record_line(record: Any, language: str) -> str:
 
 def _section_text(lines: List[str], count: int, days: int, language: str) -> str:
     body = "\n".join(lines)
-    if language in ("en", "ko"):
+    if language in ("en", "ko", "id"):
         return (
             f"\n\n## 🧠 Prior Analysis Memory\n"
             f"Most recent {count} saved analyses for this stock within {days} days "
@@ -136,7 +136,7 @@ def build_analysis_memory_section(
     """Return a prompt section with recent structured analyses, or "" when unavailable."""
     if not code:
         return ""
-    language = report_language if report_language in ("en", "ko") else "zh"
+    language = report_language if report_language in ("en", "ko", "id") else "zh"
     candidates = [c for c in _history_code_candidates(code) if c]
     if not candidates:
         return ""

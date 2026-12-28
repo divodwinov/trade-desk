@@ -107,6 +107,37 @@ def _ui(lang: str) -> Dict[str, str]:
             "col_chg": "Chg",
             "col_amt": "Vol",
         }
+    if lang == "id":
+        return {
+            "leading": "Terkuat ",
+            "lagging": "Tertinggal ",
+            "score": "Skor",
+            "risk_alerts": "Peringatan Risiko",
+            "battle_levels": "Level Eksekusi",
+            "suggested_pos": "Posisi",
+            "entry": "Masuk",
+            "risk_ctrl": "Kendali Risiko",
+            "no_pos": "Belum Punya",
+            "has_pos": "Sudah Punya",
+            "checklist": "Daftar Periksa",
+            "attribution": "Asal Sinyal",
+            "bull": "Bull",
+            "bear": "Bear",
+            "passed": "Syarat Terpenuhi",
+            "market_tech": "Harga & Teknikal",
+            "financials": "Keuangan & Dividen",
+            "catalysts": "Katalis",
+            "boards": "Sektor",
+            "sources": "Sumber",
+            "buy": "Beli",
+            "hold": "Pantau",
+            "sell": "Jual",
+            "horizon": "Horizon",
+            "col_index": "Indeks",
+            "col_close": "Tutup",
+            "col_chg": "Ubah",
+            "col_amt": "Vol",
+        }
     if lang == "ko":
         return {
             "leading": "강세 ",

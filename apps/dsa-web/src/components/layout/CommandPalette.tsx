@@ -6,6 +6,8 @@ import { useStockIndex } from '../../hooks/useStockIndex';
 import type { Market } from '../../types/stockIndex';
 import { searchStocks } from '../../utils/searchStocks';
 import { normalizeStockCode } from '../../utils/stockCode';
+import { enText, withIndonesian } from '../../i18n/indonesian';
+import type { UiLanguage } from '../../i18n/uiText';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -41,17 +43,17 @@ const STATIC_COMMANDS: PaletteItem[] = [
 const TICKER_PATTERN = /^[A-Za-z0-9.-]{2,12}$/;
 const STOCK_SUGGESTION_LIMIT = 6;
 
-const MARKET_BADGE_CONFIG: Record<Market, { labels: { zh: string; en: string }; className: string }> = {
-  CN: { labels: { zh: 'A股', en: 'CN' }, className: 'border-danger/25 bg-danger/10 text-danger' },
-  HK: { labels: { zh: '港股', en: 'HK' }, className: 'border-success/25 bg-success/10 text-success' },
-  US: { labels: { zh: '美股', en: 'US' }, className: 'border-cyan/25 bg-cyan/10 text-cyan' },
-  JP: { labels: { zh: '日股', en: 'JP' }, className: 'border-indigo-500/25 bg-indigo-500/10 text-indigo-500' },
-  KR: { labels: { zh: '韩股', en: 'KR' }, className: 'border-rose-500/25 bg-rose-500/10 text-rose-500' },
-  ID: { labels: { zh: '印尼', en: 'IDX' }, className: 'border-teal-500/25 bg-teal-500/10 text-teal-500' },
-  CRYPTO: { labels: { zh: '加密', en: 'Crypto' }, className: 'border-amber-500/25 bg-amber-500/10 text-amber-500' },
-  INDEX: { labels: { zh: '指数', en: 'Index' }, className: 'border-purple/25 bg-purple/10 text-purple' },
-  ETF: { labels: { zh: 'ETF', en: 'ETF' }, className: 'border-warning/25 bg-warning/10 text-warning' },
-  BSE: { labels: { zh: '北交所', en: 'BSE' }, className: 'border-orange-500/25 bg-orange-500/10 text-orange-500' },
+const MARKET_BADGE_CONFIG: Record<Market, { labels: Record<UiLanguage, string>; className: string }> = {
+  CN: { labels: withIndonesian({ zh: 'A股', en: 'CN' }), className: 'border-danger/25 bg-danger/10 text-danger' },
+  HK: { labels: withIndonesian({ zh: '港股', en: 'HK' }), className: 'border-success/25 bg-success/10 text-success' },
+  US: { labels: withIndonesian({ zh: '美股', en: 'US' }), className: 'border-cyan/25 bg-cyan/10 text-cyan' },
+  JP: { labels: withIndonesian({ zh: '日股', en: 'JP' }), className: 'border-indigo-500/25 bg-indigo-500/10 text-indigo-500' },
+  KR: { labels: withIndonesian({ zh: '韩股', en: 'KR' }), className: 'border-rose-500/25 bg-rose-500/10 text-rose-500' },
+  ID: { labels: withIndonesian({ zh: '印尼', en: 'IDX' }), className: 'border-teal-500/25 bg-teal-500/10 text-teal-500' },
+  CRYPTO: { labels: withIndonesian({ zh: '加密', en: 'Crypto' }), className: 'border-amber-500/25 bg-amber-500/10 text-amber-500' },
+  INDEX: { labels: withIndonesian({ zh: '指数', en: 'Index' }), className: 'border-purple/25 bg-purple/10 text-purple' },
+  ETF: { labels: withIndonesian({ zh: 'ETF', en: 'ETF' }), className: 'border-warning/25 bg-warning/10 text-warning' },
+  BSE: { labels: withIndonesian({ zh: '北交所', en: 'BSE' }), className: 'border-orange-500/25 bg-orange-500/10 text-orange-500' },
 };
 
 interface RenderedPaletteItem {
@@ -137,8 +139,8 @@ const CommandPaletteDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =>
     const list: RenderedPaletteItem[] = [];
 
     for (const cmd of STATIC_COMMANDS) {
-      const title = language === 'en' ? cmd.titleEn : cmd.titleZh;
-      const subtitle = language === 'en' ? cmd.subtitleEn : cmd.subtitleZh;
+      const title = language !== 'zh' ? enText(language, cmd.titleEn) : cmd.titleZh;
+      const subtitle = language !== 'zh' ? enText(language, cmd.subtitleEn) : cmd.subtitleZh;
       if (
         !lowered
         || `${cmd.titleZh} ${cmd.titleEn} ${cmd.subtitleZh} ${cmd.subtitleEn} ${cmd.keywords}`.toLowerCase().includes(lowered)

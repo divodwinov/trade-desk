@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { systemConfigApi } from '../api/systemConfig';
 import { useActiveUiLanguage } from '../contexts/UiLanguageContext';
 import { includesStockCode, toAssetAwareCodeKey } from '../utils/stockCode';
+import { enText } from '../i18n/indonesian';
 
 type WatchlistNotice =
   | { kind: 'added' | 'removed'; stockCode: string }
@@ -85,17 +86,17 @@ export function useWatchlist(getCodeKey: (code: string) => string = toAssetAware
 
   const actionMessage = useMemo(() => {
     if (!actionNotice) return null;
-    const isEn = activeLanguage === 'en';
+    const isEn = activeLanguage !== 'zh';
     if (actionNotice.kind === 'failed') {
-      return isEn ? 'Action failed' : '操作失败';
+      return isEn ? enText(activeLanguage, 'Action failed') : '操作失败';
     }
     if (actionNotice.kind === 'added') {
       return isEn
-        ? `Added ${actionNotice.stockCode} to watchlist`
+        ? enText(activeLanguage, 'Added {code} to watchlist', { code: actionNotice.stockCode })
         : `已加入自选 ${actionNotice.stockCode}`;
     }
     return isEn
-      ? `Removed ${actionNotice.stockCode} from watchlist`
+      ? enText(activeLanguage, 'Removed {code} from watchlist', { code: actionNotice.stockCode })
       : `已从自选移除 ${actionNotice.stockCode}`;
   }, [actionNotice, activeLanguage]);
 

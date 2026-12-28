@@ -3,7 +3,7 @@ import type { UiLanguage } from '../i18n/uiText';
 export const UI_LANGUAGE_STORAGE_KEY = 'dsa.uiLanguage';
 
 export function normalizeUiLanguage(value?: string | null): UiLanguage | null {
-  if (value === 'zh' || value === 'en') {
+  if (value === 'zh' || value === 'en' || value === 'id') {
     return value;
   }
   return null;
@@ -62,6 +62,10 @@ function getBrowserUiLanguage(navigatorLike?: Pick<Navigator, 'language' | 'lang
     }
     if (normalized.startsWith('en')) {
       return 'en';
+    }
+    // `in` is the legacy ISO 639 code that older browsers still report for Indonesian.
+    if (/^(id|in)(-|$)/.test(normalized)) {
+      return 'id';
     }
   }
 

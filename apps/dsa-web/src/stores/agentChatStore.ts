@@ -11,6 +11,7 @@ import {
 } from '../api/error';
 import { resolveActiveUiLanguage } from '../utils/format';
 import { generateUUID } from '../utils/uuid';
+import { enText } from '../i18n/indonesian';
 
 const STORAGE_KEY_SESSION = 'dsa_chat_session_id';
 
@@ -114,7 +115,7 @@ function getStreamFailureError(
     const parsed = getParsedApiError(
       meaningful !== undefined
         ? meaningful
-        : (language === 'en' ? fallbackMessage.en : fallbackMessage.zh),
+        : (language !== 'zh' ? enText(language, fallbackMessage.en) : fallbackMessage.zh),
       language,
     );
     return event.error_code ? { ...parsed, code: event.error_code } : parsed;
@@ -343,8 +344,8 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
       terminalStatus: null,
     });
 
-    const isCurrentlyEnglish = () => resolveActiveUiLanguage() === 'en';
-    const startIsEnglish = isCurrentlyEnglish();
+    const startLanguage = resolveActiveUiLanguage();
+    const startIsEnglish = startLanguage !== 'zh';
     const streamSessionId = payload.session_id || storeSessionId;
     const ownsStream = () => {
       const state = get();
@@ -354,7 +355,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
     };
     const skillNames = meta?.skillNames?.length
       ? meta.skillNames
-      : [meta?.skillName ?? (startIsEnglish ? 'General' : '通用')];
+      : [meta?.skillName ?? (startIsEnglish ? enText(startLanguage, 'General') : '通用')];
     const skillName = skillNames.join(startIsEnglish ? ', ' : '、');
 
     const userMessage: Message = {
@@ -388,11 +389,11 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
       let acceptedEvent: StreamAcceptedEvent | null = null;
       const currentProgressSteps: ProgressStep[] = [];
       const protocolError = (message: string) => createLocalizedParsedApiError((language) => {
-        const currentIsEnglish = language === 'en';
+        const currentIsEnglish = language !== 'zh';
         return createParsedApiError({
-          title: currentIsEnglish ? 'Request not accepted' : '请求未被接受',
+          title: currentIsEnglish ? enText(language, 'Request not accepted') : '请求未被接受',
           message: currentIsEnglish
-            ? 'The Agent did not acknowledge this message. Keep your input and try again.'
+            ? enText(language, 'The Agent did not acknowledge this message. Keep your input and try again.')
             : 'Agent 没有确认接收本次问题，请保留当前内容后重试。',
           rawMessage: message,
           category: 'upstream_network',
@@ -513,11 +514,11 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
 
       if (!receivedDoneEvent && !ac.signal.aborted) {
         throw createLocalizedParsedApiError((language) => {
-          const currentIsEnglish = language === 'en';
+          const currentIsEnglish = language !== 'zh';
           return createParsedApiError({
-            title: currentIsEnglish ? 'Incomplete response' : '回复未完整返回',
+            title: currentIsEnglish ? enText(language, 'Incomplete response') : '回复未完整返回',
             message: currentIsEnglish
-              ? 'The Agent stream was interrupted before completion. Please try again.'
+              ? enText(language, 'The Agent stream was interrupted before completion. Please try again.')
               : 'Agent 流式响应在完成前中断，请重试。',
             rawMessage: 'Agent stream ended before a done event was received.',
             category: 'upstream_network',
@@ -535,7 +536,7 @@ export const useAgentChatStore = create<AgentChatState & AgentChatActions>((set,
             {
               id: (Date.now() + 1).toString(),
               role: 'assistant',
-              content: finalContent || (isCurrentlyEnglish() ? '(No content)' : '（无内容）'),
+              content: finalContent || (resolveActiveUiLanguage() !== 'zh' ? enText(resolveActiveUiLanguage(), '(No content)') : '（无内容）'),
               skills: payload.skills,
               skill: payload.skills?.[0],
               skillNames,

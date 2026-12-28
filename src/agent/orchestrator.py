@@ -101,36 +101,43 @@ NON_CRITICAL_BASE_STAGES = frozenset({"intel", "risk"})
 _INCOMPLETE_RISK_REVIEW_NOTE = {
     "zh": "风控必审尚未完成，暂缓买入。",
     "en": "The mandatory risk review is incomplete. Defer buying.",
+    "id": "Tinjauan risiko wajib belum selesai. Tunda pembelian.",
     "ko": "필수 위험 검토가 완료되지 않았습니다. 매수를 보류하세요.",
 }
 _APPLIED_RISK_REVIEW_NOTE = {
     "zh": "风控审查已下调操作建议。",
     "en": "Risk review downgraded the recommendation.",
+    "id": "Rekomendasi diturunkan oleh tinjauan risiko.",
     "ko": "위험 검토 결과에 따라 투자 의견을 하향했습니다.",
 }
 _BUY_BLOCKED_BY_RISK_REVIEW_NOTE = {
     "zh": "风控审查要求暂缓买入。",
     "en": "Defer buying per the risk review.",
+    "id": "Tunda pembelian sesuai tinjauan risiko.",
     "ko": "위험 검토 결과에 따라 매수를 보류하세요.",
 }
 _TIMEOUT_PARTIAL_NOTE = {
     "zh": "多 Agent 超时，以下结论基于已完成阶段自动降级生成。",
     "en": "Multi-agent pipeline timed out; this conclusion was downgraded from completed stages.",
+    "id": "Alur multi-agent kehabisan waktu; kesimpulan ini disusun dari tahap yang sudah selesai.",
     "ko": "멀티 에이전트 시간 초과로 완료된 단계만을 기반으로 축소 생성된 결론입니다.",
 }
 _BUDGET_SKIP_PARTIAL_NOTE = {
     "zh": "多 Agent 预算不足，以下结论基于已完成阶段自动降级生成。",
     "en": "Multi-agent budget was insufficient; this conclusion was downgraded from completed stages.",
+    "id": "Anggaran multi-agent tidak cukup; kesimpulan ini disusun dari tahap yang sudah selesai.",
     "ko": "멀티 에이전트 예산 부족으로 완료된 단계만을 기반으로 축소 생성된 결론입니다.",
 }
 _DEGRADED_RESULT_PREFIX = {
     "zh": "[降级结果] ",
     "en": "[Degraded Result] ",
+    "id": "[Hasil Terbatas] ",
     "ko": "[축소 결과] ",
 }
 _EMPTY_RISK_WARNING = {
     "zh": "暂无额外风险提示",
     "en": "No additional risk warnings.",
+    "id": "Tidak ada peringatan risiko tambahan.",
     "ko": "추가 위험 경고 없음",
 }
 
@@ -1709,7 +1716,11 @@ class AgentOrchestrator:
     def _fallback_summary(ctx: AgentContext) -> str:
         """Build a plaintext summary when dashboard JSON is unavailable."""
         report_language = normalize_report_language(ctx.meta.get("report_language"))
-        if report_language == "ko":
+        if report_language == "id":
+            heading = f"# Ringkasan Analisis: {ctx.stock_code} ({ctx.stock_name})"
+            signal_fmt = "Sinyal: {signal} (keyakinan: {conf:.0%})"
+            risk_heading = "## Tanda Risiko"
+        elif report_language == "ko":
             heading = f"# 분석 요약: {ctx.stock_code} ({ctx.stock_name})"
             signal_fmt = "신호: {signal} (신뢰도: {conf:.0%})"
             risk_heading = "## 리스크 플래그"
@@ -1954,6 +1965,10 @@ class AgentOrchestrator:
                 analysis_summary = (
                     f"Multi-agent pipeline did not produce a full dashboard; handling as {op_label}."
                 )
+            elif report_language == "id":
+                analysis_summary = (
+                    f"Alur multi-agent tidak menghasilkan dasbor lengkap; diproses sebagai {op_label}."
+                )
             elif report_language == "ko":
                 analysis_summary = (
                     f"멀티 에이전트가 전체 대시보드를 생성하지 못해 {op_label} 기준으로 처리했습니다."
@@ -1964,6 +1979,11 @@ class AgentOrchestrator:
             if report_language == "en":
                 transition_prefix = (
                     f"[Risk Downgrade: {application.from_signal.value} -> "
+                    f"{application.post_risk_signal.value}]"
+                )
+            elif report_language == "id":
+                transition_prefix = (
+                    f"[Penurunan Risiko: {application.from_signal.value} -> "
                     f"{application.post_risk_signal.value}]"
                 )
             elif report_language == "ko":
@@ -2003,6 +2023,10 @@ class AgentOrchestrator:
                     trend_prediction = (
                         f"Technicals {ma_alignment or 'neutral'}, trend score {score_display}"
                     )
+                elif report_language == "id":
+                    trend_prediction = (
+                        f"Teknikal {ma_alignment or 'neutral'}, skor tren {score_display}"
+                    )
                 elif report_language == "ko":
                     trend_prediction = (
                         f"기술적 추세 {ma_alignment or 'neutral'}, 추세 점수 {score_display}"
@@ -2012,6 +2036,8 @@ class AgentOrchestrator:
             else:
                 if report_language == "en":
                     trend_prediction = "Pending further stage confirmation"
+                elif report_language == "id":
+                    trend_prediction = "Menunggu konfirmasi tahap berikutnya"
                 elif report_language == "ko":
                     trend_prediction = "추가 단계 결과 확인 필요"
                 else:
@@ -2170,6 +2196,9 @@ class AgentOrchestrator:
         if report_language == "en":
             risk_ctrl_adjusted = f"Stop-loss reference: {stop_loss_value}"
             risk_ctrl_default = f"Stop-loss reference {stop_loss_value}"
+        elif report_language == "id":
+            risk_ctrl_adjusted = f"Acuan cut loss: {stop_loss_value}"
+            risk_ctrl_default = f"Acuan cut loss {stop_loss_value}"
         elif report_language == "ko":
             risk_ctrl_adjusted = f"손절 참고: {stop_loss_value}"
             risk_ctrl_default = f"손절 참고 {stop_loss_value}"
@@ -2369,6 +2398,16 @@ class AgentOrchestrator:
                 if val < -2:
                     return "Depressed"
                 return "Neutral"
+            if report_language == "id":
+                if val > 5:
+                    return "Overbought"
+                if val > 2:
+                    return "Agak tinggi"
+                if val < -5:
+                    return "Oversold"
+                if val < -2:
+                    return "Agak rendah"
+                return "Netral"
             if report_language == "ko":
                 if val > 5:
                     return "과매수"
@@ -2691,6 +2730,8 @@ class AgentOrchestrator:
         lang = normalize_report_language(report_language)
         if lang == "en":
             prefix = f"Risk override active: final signal downgraded to {signal}."
+        elif lang == "id":
+            prefix = f"Pengaman risiko aktif: sinyal akhir diturunkan menjadi {signal}."
         elif lang == "ko":
             prefix = f"리스크 통제 발동: 최종 신호가 {signal}(으)로 하향 조정되었습니다."
         else:
@@ -2795,6 +2836,7 @@ def _adjust_sentiment_score(score: int, signal: str) -> int:
 _SIGNAL_TO_OPERATION_MAP = {
     "zh": {"buy": "买入", "hold": "观望", "sell": "减仓/卖出"},
     "en": {"buy": "Buy", "hold": "Watch", "sell": "Reduce / Sell"},
+    "id": {"buy": "Beli", "hold": "Pantau", "sell": "Kurangi / Jual"},
     "ko": {"buy": "매수", "hold": "관망", "sell": "비중축소/매도"},
 }
 
@@ -2810,6 +2852,12 @@ _SIGNAL_TO_SIGNAL_TYPE_MAP = {
         "hold": "🟡 Hold / Watch",
         "sell": "🔴 Sell Signal",
         "_default": "⚠️ Risk Warning",
+    },
+    "id": {
+        "buy": "🟢 Sinyal Beli",
+        "hold": "🟡 Tahan / Pantau",
+        "sell": "🔴 Sinyal Jual",
+        "_default": "⚠️ Peringatan Risiko",
     },
     "ko": {
         "buy": "🟢 매수 신호",
@@ -2846,6 +2894,20 @@ _DEFAULT_POSITION_ADVICE_MAP = {
         "sell": {
             "no_position": "Stay on the sidelines until downside risks clear.",
             "has_position": "Prioritize drawdown control by trimming or exiting as planned.",
+        },
+    },
+    "id": {
+        "buy": {
+            "no_position": "Masuk bertahap di dekat support dan jangan mengejar kenaikan.",
+            "has_position": "Tahan posisi inti dan tambah hanya jika penurunan bertahan di support utama.",
+        },
+        "hold": {
+            "no_position": "Jangan mengejar; tunggu sinyal masuk yang lebih jelas.",
+            "has_position": "Tahan dan pantau; jalankan cut loss jika support utama jebol.",
+        },
+        "sell": {
+            "no_position": "Tetap di luar pasar sampai risiko turun mereda.",
+            "has_position": "Utamakan membatasi penurunan dengan mengurangi atau keluar sesuai rencana.",
         },
     },
     "ko": {
@@ -2885,6 +2947,16 @@ _POST_RISK_POSITION_ADVICE_MAP = {
             "has_position": "Prioritize drawdown control; trim or exit high-risk exposure.",
         },
     },
+    "id": {
+        "hold": {
+            "no_position": "Tetap di luar pasar sampai risiko mereda dan setup lebih jelas.",
+            "has_position": "Tahan dengan hati-hati dan perketat stop; tunggu risiko mereda sebelum menambah.",
+        },
+        "sell": {
+            "no_position": "Risiko tinggi; jangan buka posisi baru.",
+            "has_position": "Utamakan membatasi penurunan; kurangi atau keluar dari posisi berisiko tinggi.",
+        },
+    },
     "ko": {
         "hold": {
             "no_position": "리스크가 해소되기 전까지 관망하며 명확한 진입 조건을 기다리세요.",
@@ -2900,6 +2972,7 @@ _POST_RISK_POSITION_ADVICE_MAP = {
 _DEFAULT_POSITION_SIZE_MAP = {
     "zh": {"buy": "轻仓试仓", "hold": "控制仓位", "sell": "降仓防守"},
     "en": {"buy": "Light probe position", "hold": "Controlled exposure", "sell": "Reduce / Defensive"},
+    "id": {"buy": "Posisi coba kecil", "hold": "Porsi terkendali", "sell": "Kurangi / Defensif"},
     "ko": {"buy": "소규모 탐색 진입", "hold": "비중 관리", "sell": "비중 축소·방어"},
 }
 
@@ -2914,6 +2987,8 @@ def _adjust_operation_advice(advice: str, signal: str, report_language: str = "z
         return advice
     if lang == "en":
         return f"{mapping[signal]} (downgraded by risk control)"
+    if lang == "id":
+        return f"{mapping[signal]} (diturunkan oleh kendali risiko)"
     if lang == "ko":
         return f"{mapping[signal]} (리스크 통제로 하향)"
     return f"{mapping[signal]}（原建议已被风控下调）"

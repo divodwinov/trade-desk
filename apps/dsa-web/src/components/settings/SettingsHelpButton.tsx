@@ -7,6 +7,7 @@ import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { getSettingsHelpContent } from '../../locales/settingsHelp';
 import { cn } from '../../utils/cn';
 import { Tooltip } from '../common';
+import { enText } from '../../i18n/indonesian';
 
 interface SettingsHelpButtonProps {
   fieldKey: string;
@@ -109,8 +110,8 @@ export const SettingsHelpButton: React.FC<SettingsHelpButtonProps> = ({
   const examples = providedExamples ?? help?.examples ?? schema?.examples ?? [];
   const docs = providedDocs?.length ? providedDocs : schema?.docs?.length ? schema.docs : help?.docs ?? [];
   const showFieldKey = help?.showFieldKey ?? true;
-  const helpButtonLabel = language === 'en'
-    ? `View ${title} configuration help`
+  const helpButtonLabel = language !== 'zh'
+    ? enText(language, 'View {title} configuration help', { title })
     : `查看 ${title} 配置说明`;
 
   useEffect(() => {

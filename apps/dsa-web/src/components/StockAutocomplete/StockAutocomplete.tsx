@@ -15,6 +15,7 @@ import { useAutocomplete } from '../../hooks/useAutocomplete';
 import { SuggestionsList } from './SuggestionsList';
 import { cn } from '../../utils/cn';
 import type { Market, StockSuggestion } from '../../types/stockIndex';
+import { enText } from '../../i18n/indonesian';
 
 const AUTOCOMPLETE_INPUT_CLASS =
   'input-surface input-focus-glow h-11 w-full rounded-xl border bg-transparent px-4 text-sm transition-all focus:outline-none disabled:cursor-not-allowed disabled:opacity-60';
@@ -51,7 +52,7 @@ function FallbackInput({
   className,
 }: StockAutocompleteProps) {
   const { language } = useUiLanguage();
-  const resolvedPlaceholder = placeholder ?? (language === 'en' ? 'Enter stock code or name' : '输入股票代码或名称');
+  const resolvedPlaceholder = placeholder ?? (language !== 'zh' ? enText(language, 'Enter stock code or name') : '输入股票代码或名称');
 
   return (
     <input
@@ -116,7 +117,7 @@ function StockAutocompleteInner({
   className,
 }: StockAutocompleteProps) {
   const { language } = useUiLanguage();
-  const resolvedPlaceholder = placeholder ?? (language === 'en' ? 'Enter stock code or name' : '输入股票代码或名称');
+  const resolvedPlaceholder = placeholder ?? (language !== 'zh' ? enText(language, 'Enter stock code or name') : '输入股票代码或名称');
   const { index, loading, fallback } = useStockIndex();
   const {
     // query,

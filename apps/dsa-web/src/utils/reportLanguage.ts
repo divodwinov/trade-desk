@@ -3,11 +3,12 @@ import type {
   CandlestickPatternId,
   ReportLanguage,
 } from '../types/analysis';
+import { withIndonesian } from '../i18n/indonesian';
 
 export const normalizeReportLanguage = (value?: string | null): ReportLanguage =>
-  value === 'en' ? 'en' : value === 'ko' ? 'ko' : 'zh';
+  value === 'en' || value === 'ko' || value === 'id' ? value : 'zh';
 
-const REPORT_TEXT = {
+const REPORT_TEXT = withIndonesian({
   zh: {
     keyInsights: '核心洞察',
     noAnalysisSummary: '暂无分析结论',
@@ -296,7 +297,7 @@ const REPORT_TEXT = {
       },
     },
   },
-} as const;
+} as const);
 
 export const getReportText = (language?: string | null) => REPORT_TEXT[normalizeReportLanguage(language)];
 
@@ -312,75 +313,78 @@ const CANDLESTICK_CATALOG: Record<CandlestickPatternId, CandlestickCatalogEntry>
     direction: 'bullish',
     strength: 'strong',
     formationRank: 3,
-    names: { zh: '早晨之星', en: 'Morning Star', ko: '샛별형' },
+    names: withIndonesian({ zh: '早晨之星', en: 'Morning Star', ko: '샛별형' }),
   },
   evening_star: {
     direction: 'bearish',
     strength: 'strong',
     formationRank: 3,
-    names: { zh: '黄昏之星', en: 'Evening Star', ko: '저녁별형' },
+    names: withIndonesian({ zh: '黄昏之星', en: 'Evening Star', ko: '저녁별형' }),
   },
   bullish_engulfing: {
     direction: 'bullish',
     strength: 'strong',
     formationRank: 2,
-    names: { zh: '看涨吞没', en: 'Bullish Engulfing', ko: '상승 장악형' },
+    names: withIndonesian({ zh: '看涨吞没', en: 'Bullish Engulfing', ko: '상승 장악형' }),
   },
   bearish_engulfing: {
     direction: 'bearish',
     strength: 'strong',
     formationRank: 2,
-    names: { zh: '看跌吞没', en: 'Bearish Engulfing', ko: '하락 장악형' },
+    names: withIndonesian({ zh: '看跌吞没', en: 'Bearish Engulfing', ko: '하락 장악형' }),
   },
   three_white_soldiers: {
     direction: 'bullish',
     strength: 'strong',
     formationRank: 3,
-    names: { zh: '红三兵', en: 'Three White Soldiers', ko: '적삼병' },
+    names: withIndonesian({ zh: '红三兵', en: 'Three White Soldiers', ko: '적삼병' }),
   },
   three_black_crows: {
     direction: 'bearish',
     strength: 'strong',
     formationRank: 3,
-    names: { zh: '三只乌鸦', en: 'Three Black Crows', ko: '흑삼병' },
+    names: withIndonesian({ zh: '三只乌鸦', en: 'Three Black Crows', ko: '흑삼병' }),
   },
   hammer: {
     direction: 'bullish',
     strength: 'medium',
     formationRank: 1,
-    names: { zh: '锤子线', en: 'Hammer', ko: '망치형' },
+    names: withIndonesian({ zh: '锤子线', en: 'Hammer', ko: '망치형' }),
   },
   hanging_man: {
     direction: 'bearish',
     strength: 'medium',
     formationRank: 1,
-    names: { zh: '上吊线', en: 'Hanging Man', ko: '교수형' },
+    names: withIndonesian({ zh: '上吊线', en: 'Hanging Man', ko: '교수형' }),
   },
   inverted_hammer: {
     direction: 'bullish',
     strength: 'medium',
     formationRank: 1,
-    names: { zh: '倒锤子', en: 'Inverted Hammer', ko: '역망치형' },
+    names: withIndonesian({ zh: '倒锤子', en: 'Inverted Hammer', ko: '역망치형' }),
   },
   shooting_star: {
     direction: 'bearish',
     strength: 'medium',
     formationRank: 1,
-    names: { zh: '流星线', en: 'Shooting Star', ko: '유성형' },
+    names: withIndonesian({ zh: '流星线', en: 'Shooting Star', ko: '유성형' }),
   },
   double_bottom: {
     direction: 'bullish',
     strength: 'strong',
     formationRank: 4,
-    names: { zh: '双底突破', en: 'Confirmed Double Bottom', ko: '이중 바닥 돌파' },
+    names: withIndonesian({ zh: '双底突破', en: 'Confirmed Double Bottom', ko: '이중 바닥 돌파' }),
   },
 };
 
-const CANDLESTICK_DIRECTION_LABELS: Record<ReportLanguage, Record<'bullish' | 'bearish', string>> = {
+const CANDLESTICK_DIRECTION_LABELS: Record<ReportLanguage, Record<'bullish' | 'bearish', string>> = withIndonesian({
   zh: { bullish: '偏多', bearish: '偏空' },
   en: { bullish: 'Bullish', bearish: 'Bearish' },
   ko: { bullish: '상승 우세', bearish: '하락 우세' },
-};
+});
+
+// "Close" is a price here; the shared dictionary translates it as the button ("Tutup").
+Object.assign(REPORT_TEXT.id.priceLevelsChart, { latestClose: 'Penutupan', close: 'Penutupan' });
 
 const STRICT_ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 

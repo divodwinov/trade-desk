@@ -1,3 +1,4 @@
+import { analysisProgressText } from '../i18n/fixedText';
 import { UI_TEXT, type UiLanguage, type UiTextKey } from '../i18n/uiText';
 
 type MarketRegionTextKey =
@@ -113,5 +114,5 @@ export function localizeMarketReviewStageMessage(
     return dictionary[stageKey];
   }
 
-  return trimmed;
+  return analysisProgressText(uiLanguage, trimmed);
 }

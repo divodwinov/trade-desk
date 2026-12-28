@@ -1,4 +1,5 @@
-export type UiLanguage = 'zh' | 'en';
+import { withIndonesian } from './indonesian';
+export type UiLanguage = 'zh' | 'en' | 'id';
 
 const zh = {
   'common.cancel': '取消',
@@ -28,10 +29,7 @@ const zh = {
   'common.copied': '已复制!',
   'common.copyFailed': '复制失败',
 
-  'language.current': '中文',
   'language.english': 'English',
-  'language.short.en': 'EN',
-  'language.short.zh': '中',
   'language.toggle': '切换界面语言',
   'language.uiLanguage': '界面语言',
 
@@ -1189,10 +1187,7 @@ const en: Record<UiTextKey, string> = {
   'common.copied': 'Copied!',
   'common.copyFailed': 'Copy failed',
 
-  'language.current': 'English',
   'language.english': 'English',
-  'language.short.en': 'EN',
-  'language.short.zh': '中',
   'language.toggle': 'Switch UI language',
   'language.uiLanguage': 'UI language',
 
@@ -1745,7 +1740,7 @@ const en: Record<UiTextKey, string> = {
   'watchlist.stateUnknown': 'Refresh needed',
   'watchlist.tabHistory': 'History',
   'watchlist.tabToday': 'Today',
-  'watchlist.tabWatchlist': 'Watchlist',
+  'watchlist.tabWatchlist': 'My stocks',
   'watchlist.taskRunning': 'Task {status}',
   'watchlist.title': 'Watchlist',
   'watchlist.todayStatusLoading': 'Checking today status',
@@ -2320,10 +2315,10 @@ const en: Record<UiTextKey, string> = {
   'palette.stockHint': 'Jump to Home dashboard with ticker pre-selected',
 };
 
-export const UI_TEXT: Record<UiLanguage, Record<UiTextKey, string>> = {
+export const UI_TEXT: Record<UiLanguage, Record<UiTextKey, string>> = withIndonesian({
   zh,
   en,
-};
+});
 
 export type UiTextParams = Record<string, string | number>;
 

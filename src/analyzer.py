@@ -148,13 +148,15 @@ def _describe_llm_result_model(
     return actual_model
 
 
-def _localized_text(language: Any, *, en: str, zh: str, ko: str) -> str:
-    """Pick a deterministic fallback string for the report language (zh/en/ko)."""
+def _localized_text(language: Any, *, en: str, zh: str, ko: str, id_: str) -> str:
+    """Pick a deterministic fallback string for the report language (zh/en/ko/id)."""
     normalized = normalize_report_language(language)
     if normalized == "en":
         return en
     if normalized == "ko":
         return ko
+    if normalized == "id":
+        return id_
     return zh
 
 
@@ -230,7 +232,7 @@ _QUOTE_LABELS_EN = {
 def _phase_aware_quote_labels(context: Dict[str, Any], report_language: str = "zh") -> Tuple[str, str]:
     """Choose quote-table labels that do not conflict with phase context."""
     section_title, close_label = _phase_aware_quote_labels_zh(context)
-    if normalize_report_language(report_language) in ("en", "ko"):
+    if normalize_report_language(report_language) in ("en", "ko", "id"):
         return _QUOTE_LABELS_EN[section_title], _QUOTE_LABELS_EN[close_label]
     return section_title, close_label
 
@@ -310,13 +312,13 @@ def _legacy_audit_marker_specs(
     add("stock_code", code)
     add("stock_name", stock_name)
     add("analysis_date", context.get("date"))
-    add("market_phase", "## Market Phase Context" if report_language in ("en", "ko") else "## 市场阶段上下文")
-    add("daily_market_context", "## Daily Market Context" if report_language in ("en", "ko") else "## 大盘环境摘要")
-    add("cross_asset_context", "## Cross-Asset Context" if report_language in ("en", "ko") else "## 外围环境与跨资产")
-    add("market_structure_context", "## Market Structure Context" if report_language in ("en", "ko") else "## 市场结构上下文")
+    add("market_phase", "## Market Phase Context" if report_language in ("en", "ko", "id") else "## 市场阶段上下文")
+    add("daily_market_context", "## Daily Market Context" if report_language in ("en", "ko", "id") else "## 大盘环境摘要")
+    add("cross_asset_context", "## Cross-Asset Context" if report_language in ("en", "ko", "id") else "## 外围环境与跨资产")
+    add("market_structure_context", "## Market Structure Context" if report_language in ("en", "ko", "id") else "## 市场结构上下文")
     add("analysis_context_pack", analysis_context_pack_summary)
     add("analysis_memory", analysis_memory_section)
-    english = report_language in ("en", "ko")
+    english = report_language in ("en", "ko", "id")
     add("quote", "## 📈 Technical Data" if english else "## 📈 技术面数据")
     news_marker = "## 📰 News Intelligence" if english else "## 📰 舆情情报"
     add("news_context", news_marker if news_context else None)
@@ -414,6 +416,7 @@ class _AllModelsFailedError(Exception):
         self.last_error_message = last_error_message
 
 
+from src.utils.sniper_points import to_plain_price_text
 from src.utils.data_processing import normalize_report_signal_attribution
 
 
@@ -526,24 +529,28 @@ def apply_placeholder_fill(result: "AnalysisResult", missing_fields: List[str]) 
             en="Model did not provide a phase action window",
             zh="模型未提供阶段化行动窗口",
             ko="모델이 단계별 행동 구간을 제공하지 않았습니다",
+            id_="Model tidak memberi waktu bertindak untuk fase ini",
         ),
         "dashboard.phase_decision.immediate_action": _localized_text(
             report_language,
             en="Model did not provide a phase-aware immediate action",
             zh="模型未提供阶段化即时动作",
             ko="모델이 단계 인식 즉시 동작을 제공하지 않았습니다",
+            id_="Model tidak memberi tindakan langsung sesuai fase",
         ),
         "dashboard.phase_decision.next_check_time": _localized_text(
             report_language,
             en="Model did not provide a next check point",
             zh="模型未提供下一次检查点",
             ko="모델이 다음 점검 시점을 제공하지 않았습니다",
+            id_="Model tidak memberi waktu pemeriksaan berikutnya",
         ),
         "dashboard.phase_decision.confidence_reason": _localized_text(
             report_language,
             en="Model did not provide a phase confidence rationale",
             zh="模型未提供阶段化置信度理由",
             ko="모델이 단계별 신뢰도 근거를 제공하지 않았습니다",
+            id_="Model tidak memberi alasan keyakinan untuk fase ini",
         ),
     }
     for field in missing_fields:
@@ -1019,7 +1026,7 @@ def _sanitize_trend_analysis_for_prompt(
     language: str = "zh",
 ) -> Dict[str, Any]:
     """Clean prompt-only trend hints on a derived copy without touching runtime/provider config."""
-    english = normalize_report_language(language) in ("en", "ko")
+    english = normalize_report_language(language) in ("en", "ko", "id")
     trend_dict = dict(trend) if isinstance(trend, dict) else {}
     signal_reasons = _normalize_prompt_reason_items(trend_dict.get("signal_reasons"))
     risk_factors = _normalize_prompt_reason_items(trend_dict.get("risk_factors"))
@@ -1364,6 +1371,8 @@ def _build_sniper_inverted_warning(report_language: Any) -> str:
     lang = normalize_report_language(report_language)
     if lang == "en":
         return "Price check: stop/target inverted"
+    if lang == "id":
+        return "Cek harga: cut loss/target terbalik"
     if lang == "ko":
         return "가격 점검: 손절/목표가 역전, 재확인 필요"
     return "点位校验：止损/目标与买入价倒挂，请复核"
@@ -1424,6 +1433,14 @@ def validate_sniper_price_sanity(
                 break
 
     raw_points = _extract_raw_sniper_points(result)
+    if normalize_report_language(getattr(result, "report_language", None)) == "id":
+        # "5.975,00" would otherwise be stored and charted as 5.975, so fix the report itself too.
+        stored_points = result.get_sniper_points() if hasattr(result, "get_sniper_points") else None
+        for points in (raw_points, stored_points):
+            if isinstance(points, dict):
+                for key, value in points.items():
+                    if isinstance(value, str):
+                        points[key] = to_plain_price_text(value, current_price)
     ideal_buy = _extract_sniper_price_only(raw_points.get("ideal_buy"), price_references)
     secondary_buy = _extract_sniper_price_only(raw_points.get("secondary_buy"), price_references)
     stop_loss = _extract_sniper_price_only(raw_points.get("stop_loss"), price_references)
@@ -2085,13 +2102,18 @@ def _set_structural_hold_wording(
             "shakeout": "Shakeout watch",
             "hold": "Hold and watch",
         },
+        "id": {
+            "range": "Pantau rentang harga",
+            "shakeout": "Pantau shakeout",
+            "hold": "Tahan dan pantau",
+        },
         "ko": {
             "range": "박스권 관망",
             "shakeout": "흔들기 관찰",
             "hold": "보유 관찰",
         },
     }
-    advice_default = {"zh": "持有观察", "en": "Hold and watch", "ko": "보유 관찰"}.get(language, "Hold and watch")
+    advice_default = {"zh": "持有观察", "en": "Hold and watch", "id": "Tahan dan pantau", "ko": "보유 관찰"}.get(language, "Hold and watch")
     advice = advice_map.get(language, advice_map["en"]).get(advice_key, advice_default)
     reason_templates = {
         "zh": {
@@ -2109,6 +2131,14 @@ def _set_structural_hold_wording(
             "sell_with_inflow": "Main-force inflow conflicts with a sell call; hold and watch for support failure.",
             "hold_shakeout": "Price pulled back near support without confirmed outflow, which is better treated as a shakeout watch.",
             "hold_mid_range": "Price is between support and resistance with neutral fund flow, so range-bound watch is more actionable.",
+        },
+        "id": {
+            "buy_near_resistance": "Harga dekat resistance tanpa aliran dana besar yang terkonfirmasi, jadi mengejar pantulan belum layak.",
+            "buy_with_outflow": "Dana besar keluar bertentangan dengan sinyal beli; tunggu support terkonfirmasi atau dana kembali masuk.",
+            "sell_near_support": "Harga dekat support tanpa aliran keluar berkelanjutan, jadi penurunan satu hari belum cukup untuk menjual.",
+            "sell_with_inflow": "Dana besar masuk bertentangan dengan sinyal jual; tahan dan pantau apakah support jebol.",
+            "hold_shakeout": "Harga turun mendekati support tanpa aliran keluar yang terkonfirmasi, lebih tepat dianggap shakeout.",
+            "hold_mid_range": "Harga berada di antara support dan resistance dengan aliran dana netral, jadi lebih tepat memantau rentangnya.",
         },
         "ko": {
             "buy_near_resistance": "가격이 저항선에 근접했고 주력 자금 유입이 확인되지 않아 단기 반등만 보고 추격 매수하기 어렵습니다.",
@@ -2129,12 +2159,17 @@ def _set_structural_hold_wording(
             result.trend_prediction = "震荡"
         elif language == "en":
             result.trend_prediction = "Sideways"
+        elif language == "id":
+            result.trend_prediction = "Sideways"
         elif language == "ko":
             result.trend_prediction = "횡보"
 
     if language == "zh":
         no_position = "空仓先不追涨杀跌，等待支撑确认、放量突破或资金回流后再行动。"
         has_position = "持仓以关键支撑为风控线，未跌破前以观察和分批控仓为主。"
+    elif language == "id":
+        no_position = "Jangan mengejar atau panik; tunggu support terkonfirmasi, breakout, atau dana kembali masuk."
+        has_position = "Pakai support utama sebagai batas risiko dan atur ukuran posisi selama support belum jebol."
     elif language == "ko":
         no_position = "현금 보유 시 추격·투매를 삼가고 지지 확인·대량 돌파·자금 재유입 후 행동하세요."
         has_position = "보유 시 핵심 지지선을 리스크 관리선으로 삼고, 이탈 전까지 관찰과 분할 관리 위주로 대응하세요."
@@ -3222,9 +3257,9 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         market_role = get_market_role(stock_code, lang)
         market_guidelines = get_market_guidelines(stock_code, lang)
         skill_instructions, default_skill_policy, use_legacy_default_prompt = self._get_skill_prompt_sections()
-        # Korean reuses the English scaffolding (same as market review / context pack);
-        # the Korean output directive is appended below.
-        use_english_template = lang in ("en", "ko")
+        # Korean and Indonesian reuse the English scaffolding (same as market review / context pack);
+        # their output directive is appended below.
+        use_english_template = lang in ("en", "ko", "id")
         if use_legacy_default_prompt:
             legacy_template = (
                 self.LEGACY_DEFAULT_SYSTEM_PROMPT_EN if use_english_template else self.LEGACY_DEFAULT_SYSTEM_PROMPT
@@ -3260,6 +3295,21 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 - `decision_type` must remain `buy|hold|sell`.
 - All human-readable JSON values must be written in English.
 - Use the common English company name when you are confident; otherwise keep the original listed company name instead of inventing one.
+- This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, nested dashboard text, checklist items, and all narrative summaries.
+"""
+        if lang == "id":
+            return base_prompt + """
+
+## Output Language (highest priority)
+
+- Keep all JSON keys unchanged.
+- `decision_type` must remain `buy|hold|sell`.
+- All human-readable JSON values must be written in Indonesian (Bahasa Indonesia), in the plain wording Indonesian retail investors use.
+- Do not copy the English label of a template value: write "5975 (dekat MA5)", not "Ideal buy point: 5975".
+- Common trading terms such as support, resistance, breakout, cut loss, bullish, bearish and sideways may stay in English.
+- Write every number the way the input data does: a dot for decimals and no thousands separator (for example 5975 or 47882.20, never 5.975,00).
+- For `operation_advice` use one of: Beli, Tambah, Tahan, Pantau, Kurangi, Jual, Hindari. For `confidence_level` use: Tinggi, Sedang, Rendah.
+- Use the common or original listed company name when confident; do not invent one.
 - This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, nested dashboard text, checklist items, and all narrative summaries.
 """
         if lang == "ko":
@@ -4853,6 +4903,15 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                     f"Check {field}={requested_backend} ({reason}) or set a valid "
                     "backend/fallback before retrying."
                 )
+            elif report_language == "id":
+                summary = (
+                    "Analisis AI tidak tersedia karena backend pembuat teks tidak bisa "
+                    f"dijalankan: {backend_error.error_code.value}."
+                )
+                risk_warning = (
+                    f"Periksa {field}={requested_backend} ({reason}) atau atur backend/cadangan "
+                    "yang valid sebelum mencoba lagi."
+                )
             elif report_language == "ko":
                 summary = (
                     "생성 백엔드를 시작할 수 없어 AI 분석을 사용할 수 없습니다: "
@@ -4905,12 +4964,14 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                         en=f'AI analysis is unavailable due to native transport configuration error: {err_detail}',
                         zh=f'AI 分析不可用（原生传输配置错误：{err_detail}）',
                         ko=f'네이티브 전송 설정 오류로 AI 분석을 사용할 수 없습니다: {err_detail}',
+                        id_=f"Analisis AI tidak tersedia karena konfigurasi koneksi model salah: {err_detail}",
                     ),
                     risk_warning=_localized_text(
                         report_language,
                         en='Check model provider prefix, API credentials, and channel base URL configuration.',
                         zh='请检查模型提供商前缀、API 凭据及渠道 Base URL 配置。',
                         ko='모델 제공자 접두사, API 자격 증명 및 채널 Base URL 설정을 확인하세요.',
+                        id_="Periksa awalan penyedia model, kredensial API, dan base URL kanal.",
                     ),
                     success=False,
                     error_message=err_detail,
@@ -4929,12 +4990,14 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                     en='AI analysis is unavailable because no API key is configured.',
                     zh='AI 分析功能未启用（未配置 API Key）',
                     ko='API 키가 설정되지 않아 AI 분석을 사용할 수 없습니다.',
+                    id_="Analisis AI tidak tersedia karena API key belum diatur.",
                 ),
                 risk_warning=_localized_text(
                     report_language,
                     en='Configure an LLM API key (GEMINI_API_KEY/ANTHROPIC_API_KEY/OPENAI_API_KEY) and retry.',
                     zh='请配置 LLM API Key（GEMINI_API_KEY/ANTHROPIC_API_KEY/OPENAI_API_KEY）后重试',
                     ko='LLM API 키(GEMINI_API_KEY/ANTHROPIC_API_KEY/OPENAI_API_KEY)를 설정한 뒤 다시 시도하세요.',
+                    id_="Atur API key LLM (GEMINI_API_KEY/ANTHROPIC_API_KEY/OPENAI_API_KEY) lalu coba lagi.",
                 ),
                 success=False,
                 error_message=_localized_text(
@@ -4942,6 +5005,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                     en='LLM API key is not configured',
                     zh='LLM API Key 未配置',
                     ko='LLM API 키가 설정되지 않았습니다',
+                    id_="API key LLM belum diatur",
                 ),
                 model_used=None,
                 report_language=report_language,
@@ -5132,12 +5196,14 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                     en=f'Analysis failed: {safe_error[:100]}',
                     zh=f'分析过程出错: {safe_error[:100]}',
                     ko=f'분석 중 오류가 발생했습니다: {safe_error[:100]}',
+                    id_=f"Analisis gagal: {safe_error[:100]}",
                 ),
                 risk_warning=_localized_text(
                     report_language,
                     en='Analysis failed. Please retry later or review manually.',
                     zh='分析失败，请稍后重试或手动分析',
                     ko='분석에 실패했습니다. 잠시 후 다시 시도하거나 수동으로 검토하세요.',
+                    id_="Analisis gagal. Coba lagi nanti atau periksa secara manual.",
                 ),
                 success=False,
                 error_message=safe_error,
@@ -5168,7 +5234,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         report_language = normalize_report_language(report_language)
         # Structural template language: Korean reuses the English scaffolding and only
         # the final output-language directive differs (#2352).
-        english = report_language in ("en", "ko")
+        english = report_language in ("en", "ko", "id")
         _, _, use_legacy_default_prompt = self._get_skill_prompt_sections()
         
         # 优先使用上下文中的股票名称（从 realtime_quote 获取）
@@ -5585,7 +5651,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
             chip_instruction = (
                 "Do not fabricate profit ratio, average cost, or concentration. Mention chip data "
                 "unavailability only once in the report; do not repeat per-field no-data text in `chip_structure`."
-                if report_language in ("en", "ko")
+                if report_language in ("en", "ko", "id")
                 else "请勿编造获利比例、平均成本或集中度；报告中只说明一次筹码数据不可用，不要把“数据缺失，无法判断”逐字段重复写入 `chip_structure`。"
             )
             chip_section_title = (
@@ -5972,6 +6038,19 @@ Output the complete Decision Dashboard in JSON format."""
 - Use the common English company name when you are confident. If not, keep the listed company name rather than inventing one.
 - When data is missing, explain it in English instead of Chinese.
 """
+        elif report_language == "id":
+            prompt += """
+
+### Output language requirements (highest priority)
+- Keep every JSON key exactly as defined above; do not translate keys.
+- `decision_type` must remain `buy`, `hold`, or `sell`.
+- All human-readable JSON values must be in Indonesian (Bahasa Indonesia).
+- This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, all nested dashboard text, checklist items, and every summary field.
+- Write every number the way the input data does: a dot for decimals and no thousands separator (for example 5975 or 47882.20, never 5.975,00).
+- For `operation_advice` use one of: Beli, Tambah, Tahan, Pantau, Kurangi, Jual, Hindari. For `confidence_level` use: Tinggi, Sedang, Rendah.
+- Use the common or original listed company name when you are confident. If not, keep the listed company name rather than inventing one.
+- When data is missing, explain it in Indonesian instead of Chinese.
+"""
         elif report_language == "ko":
             prompt += """
 
@@ -6006,11 +6085,12 @@ Output the complete Decision Dashboard in JSON format."""
             return 'N/A'
         if code and detect_market(code) == "crypto":
             # Yahoo reports coin volume as traded USD, not as a number of coins or shares.
-            if normalize_report_language(report_language) in ("en", "ko"):
+            if normalize_report_language(report_language) in ("en", "ko", "id"):
                 return f"{self._format_scaled_number_en(volume)} USD"
             return f"{volume / 1e8:.2f} 亿美元" if volume >= 1e8 else f"{volume / 1e4:.2f} 万美元"
-        if normalize_report_language(report_language) in ("en", "ko"):
-            return f"{self._format_scaled_number_en(volume)} shares"
+        if normalize_report_language(report_language) in ("en", "ko", "id"):
+            unit = "saham" if normalize_report_language(report_language) == "id" else "shares"
+            return f"{self._format_scaled_number_en(volume)} {unit}"
         if volume >= 1e8:
             return f"{volume / 1e8:.2f} 亿股"
         elif volume >= 1e4:
@@ -6022,7 +6102,7 @@ Output the complete Decision Dashboard in JSON format."""
         """格式化成交额显示"""
         if amount is None:
             return 'N/A'
-        if normalize_report_language(report_language) in ("en", "ko"):
+        if normalize_report_language(report_language) in ("en", "ko", "id"):
             return self._format_scaled_number_en(amount)
         if amount >= 1e8:
             return f"{amount / 1e8:.2f} 亿元"
@@ -6158,7 +6238,7 @@ Output the complete Decision Dashboard in JSON format."""
     def _build_integrity_complement_prompt(self, missing_fields: List[str], report_language: str = "zh") -> str:
         """Build complement instruction for missing mandatory fields."""
         report_language = normalize_report_language(report_language)
-        if report_language in ("en", "ko"):
+        if report_language in ("en", "ko", "id"):
             lines = ["### Completion requirements: fill the missing mandatory fields below and output the full JSON again:"]
             for f in missing_fields:
                 if f == "sentiment_score":
@@ -6229,7 +6309,7 @@ Output the complete Decision Dashboard in JSON format."""
         """Build retry prompt using the previous response as the complement baseline."""
         complement = self._build_integrity_complement_prompt(missing_fields, report_language=report_language)
         previous_output = previous_response.strip()
-        if normalize_report_language(report_language) in ("en", "ko"):
+        if normalize_report_language(report_language) in ("en", "ko", "id"):
             prefix = "### The previous output is below. Complete the missing fields based on that output and return the full JSON again. Do not omit existing fields:"
         else:
             prefix = "### 上一次输出如下，请在该输出基础上补齐缺失字段，并重新输出完整 JSON。不要省略已有字段："
@@ -6468,14 +6548,14 @@ Output the complete Decision Dashboard in JSON format."""
                 hot_topics=data.get('hot_topics', ''),
                 # 综合
                 analysis_summary=data.get('analysis_summary', _localized_text(
-                    report_language, en='Analysis completed', zh='分析完成', ko='분석 완료')),
+                    report_language, en='Analysis completed', zh='分析完成', ko='분석 완료', id_="Analisis selesai")),
                 key_points=data.get('key_points', ''),
                 risk_warning=data.get('risk_warning', ''),
                 buy_reason=data.get('buy_reason', ''),
                 # 元数据
                 search_performed=data.get('search_performed', False),
                 data_sources=data.get('data_sources', _localized_text(
-                    report_language, en='Technical data', zh='技术面数据', ko='기술적 데이터')),
+                    report_language, en='Technical data', zh='技术面数据', ko='기술적 데이터', id_="Data teknikal")),
                 success=True,
             )
             return populate_decision_action_fields(
@@ -6566,8 +6646,8 @@ Output the complete Decision Dashboard in JSON format."""
         text_lower = response_text.lower()
         
         # 简单的情绪识别
-        positive_keywords = ['看多', '买入', '上涨', '突破', '强势', '利好', '加仓', 'bullish', 'buy']
-        negative_keywords = ['看空', '卖出', '下跌', '跌破', '弱势', '利空', '减仓', 'bearish', 'sell']
+        positive_keywords = ['看多', '买入', '上涨', '突破', '强势', '利好', '加仓', 'bullish', 'buy', 'beli', 'naik', 'menguat']
+        negative_keywords = ['看空', '卖出', '下跌', '跌破', '弱势', '利空', '减仓', 'bearish', 'sell', 'jual', 'turun', 'melemah']
         
         positive_count = sum(1 for kw in positive_keywords if kw in text_lower)
         negative_count = sum(1 for kw in negative_keywords if kw in text_lower)
@@ -6587,7 +6667,7 @@ Output the complete Decision Dashboard in JSON format."""
         
         # 截取前500字符作为摘要
         summary = response_text[:500] if response_text else _localized_text(
-            report_language, en='No analysis result', zh='无分析结果', ko='분석 결과 없음')
+            report_language, en='No analysis result', zh='无分析结果', ko='분석 결과 없음', id_="Tidak ada hasil analisis")
         
         result = AnalysisResult(
             code=code,
@@ -6603,12 +6683,14 @@ Output the complete Decision Dashboard in JSON format."""
                 en='JSON parsing failed; treat this as best-effort output.',
                 zh='JSON解析失败，仅供参考',
                 ko='JSON 파싱에 실패했습니다. 참고용으로만 사용하세요.',
+                id_="JSON gagal dibaca; anggap ini hasil seadanya.",
             ),
             risk_warning=_localized_text(
                 report_language,
                 en='The result may be inaccurate. Cross-check with other information.',
                 zh='分析结果可能不准确，建议结合其他信息判断',
                 ko='결과가 부정확할 수 있습니다. 다른 정보와 교차 확인하세요.',
+                id_="Hasil mungkin tidak akurat. Bandingkan dengan informasi lain.",
             ),
             raw_response=response_text,
             success=False,

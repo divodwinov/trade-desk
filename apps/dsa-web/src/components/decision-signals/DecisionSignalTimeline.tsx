@@ -20,6 +20,7 @@ import {
 } from '../../utils/decisionSignalLabels';
 import { parseDecisionSignalDate } from '../../utils/decisionSignalTime';
 import { buildTimelineData, type TimelineDatum } from '../../utils/decisionSignalTimeline';
+import { withIndonesian } from '../../i18n/indonesian';
 
 const RANK_LABELS: Record<number, string> = {
   [-3]: 'sell',
@@ -39,10 +40,10 @@ const STATUS_LABEL_KEYS: Record<DecisionSignalStatus, UiTextKey> = {
   archived: 'decisionSignals.archived',
 };
 
-const LOCALE_BY_LANGUAGE: Record<UiLanguage, string> = {
+const LOCALE_BY_LANGUAGE: Record<UiLanguage, string> = withIndonesian({
   zh: 'zh-CN',
   en: 'en-US',
-};
+});
 
 export type DecisionSignalTimelineProps = {
   items: DecisionSignalItem[];

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
+from src.report_language import normalize_report_language
 from src.utils.sanitize import sanitize_decision_signal_payload, sanitize_decision_signal_text
 
 
@@ -46,7 +47,8 @@ def format_decision_signal_excerpt(summary: Any, report_language: str = "zh") ->
 
     if not isinstance(summary, dict) or not summary:
         return ""
-    language = "en" if str(report_language or "").lower().startswith("en") else "zh"
+    normalized = normalize_report_language(report_language)
+    language = normalized if normalized in ("en", "id") else "zh"
     labels = {
         "zh": {
             "heading": "AI 决策信号",
@@ -65,6 +67,15 @@ def format_decision_signal_excerpt(summary: Any, report_language: str = "zh") ->
             "watch_conditions": "Watch",
             "risk_summary": "Risk",
             "source_report_id": "Report",
+        },
+        "id": {
+            "heading": "Sinyal keputusan AI",
+            "action": "Tindakan",
+            "horizon": "Horizon",
+            "reason": "Alasan",
+            "watch_conditions": "Pantau",
+            "risk_summary": "Risiko",
+            "source_report_id": "Laporan",
         },
     }[language]
 

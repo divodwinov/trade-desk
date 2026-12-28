@@ -1631,19 +1631,21 @@ class NotificationService(
         report_language = self._get_report_language(results)
         labels = get_report_labels(report_language)
 
-        def _nlabel(en: str, zh: str, ko: str) -> str:
+        def _nlabel(en: str, zh: str, ko: str, id_: str) -> str:
             if report_language == "en":
                 return en
             if report_language == "ko":
                 return ko
+            if report_language == "id":
+                return id_
             return zh
 
-        reason_label = _nlabel("Rationale", "操作理由", "판단 근거")
-        risk_warning_label = _nlabel("Risk Warning", "风险提示", "리스크 경고")
-        technical_heading = _nlabel("Technicals", "技术面", "기술적 분석")
-        ma_label = _nlabel("Moving Averages", "均线", "이동평균")
-        volume_analysis_label = _nlabel("Volume", "量能", "거래량")
-        news_heading = _nlabel("News Flow", "消息面", "뉴스 흐름")
+        reason_label = _nlabel("Rationale", "操作理由", "판단 근거", "Alasan")
+        risk_warning_label = _nlabel("Risk Warning", "风险提示", "리스크 경고", "Peringatan Risiko")
+        technical_heading = _nlabel("Technicals", "技术面", "기술적 분석", "Teknikal")
+        ma_label = _nlabel("Moving Averages", "均线", "이동평균", "Rata-rata Bergerak")
+        volume_analysis_label = _nlabel("Volume", "量能", "거래량", "Volume")
+        news_heading = _nlabel("News Flow", "消息面", "뉴스 흐름", "Arus Berita")
         if getattr(config, 'report_renderer_enabled', False) and results:
             from src.services.report_renderer import render
             out = render(
@@ -2490,16 +2492,16 @@ class NotificationService(
 
     # Display name mapping for realtime data sources
     _SOURCE_DISPLAY_NAMES = {
-        "tencent": {"zh": "腾讯财经", "en": "Tencent Finance"},
-        "akshare_em": {"zh": "东方财富", "en": "Eastmoney"},
-        "akshare_sina": {"zh": "新浪财经", "en": "Sina Finance"},
-        "akshare_qq": {"zh": "腾讯财经", "en": "Tencent Finance"},
-        "efinance": {"zh": "东方财富(efinance)", "en": "Eastmoney (efinance)"},
-        "tushare": {"zh": "Tushare Pro", "en": "Tushare Pro"},
-        "sina": {"zh": "新浪财经", "en": "Sina Finance"},
-        "stooq": {"zh": "Stooq", "en": "Stooq"},
-        "longbridge": {"zh": "长桥", "en": "Longbridge"},
-        "fallback": {"zh": "降级兜底", "en": "Fallback"},
+        "tencent": {"zh": "腾讯财经", "en": "Tencent Finance", "id": "Tencent Finance"},
+        "akshare_em": {"zh": "东方财富", "en": "Eastmoney", "id": "Eastmoney"},
+        "akshare_sina": {"zh": "新浪财经", "en": "Sina Finance", "id": "Sina Finance"},
+        "akshare_qq": {"zh": "腾讯财经", "en": "Tencent Finance", "id": "Tencent Finance"},
+        "efinance": {"zh": "东方财富(efinance)", "en": "Eastmoney (efinance)", "id": "Eastmoney (efinance)"},
+        "tushare": {"zh": "Tushare Pro", "en": "Tushare Pro", "id": "Tushare Pro"},
+        "sina": {"zh": "新浪财经", "en": "Sina Finance", "id": "Sina Finance"},
+        "stooq": {"zh": "Stooq", "en": "Stooq", "id": "Stooq"},
+        "longbridge": {"zh": "长桥", "en": "Longbridge", "id": "Longbridge"},
+        "fallback": {"zh": "降级兜底", "en": "Fallback", "id": "Cadangan"},
     }
 
     def _get_source_display_name(self, source: Any, language: Optional[str]) -> str:

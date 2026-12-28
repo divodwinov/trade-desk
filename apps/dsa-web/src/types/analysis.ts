@@ -44,7 +44,7 @@ export interface MarketReviewAccepted {
 
 // ============ Report Types ============
 
-export type ReportLanguage = 'zh' | 'en' | 'ko';
+export type ReportLanguage = 'zh' | 'en' | 'ko' | 'id';
 
 export type MarketPhaseValue =
   | 'premarket'
@@ -95,6 +95,9 @@ export type SentimentLabel =
   | '乐观'
   | '极度乐观'
   | 'Very Bearish'
+  | 'Sangat Bearish'
+  | 'Netral'
+  | 'Sangat Bullish'
   | 'Bearish'
   | 'Neutral'
   | 'Bullish'
@@ -740,6 +743,13 @@ export const getSentimentLabel = (score: number, language: ReportLanguage = 'zh'
     if (score <= 60) return 'Neutral';
     if (score <= 80) return 'Bullish';
     return 'Very Bullish';
+  }
+  if (language === 'id') {
+    if (score <= 20) return 'Sangat Bearish';
+    if (score <= 40) return 'Bearish';
+    if (score <= 60) return 'Netral';
+    if (score <= 80) return 'Bullish';
+    return 'Sangat Bullish';
   }
   if (language === 'ko') {
     if (score <= 20) return '매우 비관';

@@ -19,30 +19,35 @@ _STRENGTH_RANK: Dict[str, int] = {"strong": 3, "medium": 2, "weak": 1}
 _DIRECTION_LABELS: Dict[str, Dict[str, str]] = {
     "zh": {"bullish": "偏多", "bearish": "偏空"},
     "en": {"bullish": "Bullish", "bearish": "Bearish"},
+    "id": {"bullish": "Bullish", "bearish": "Bearish"},
     "ko": {"bullish": "상승 우세", "bearish": "하락 우세"},
 }
 
 _PROMPT_DIRECTION_LABELS: Dict[str, Dict[str, str]] = {
     "zh": {"bullish": "偏多", "bearish": "偏空"},
     "en": {"bullish": "bullish", "bearish": "bearish"},
+    "id": {"bullish": "bullish", "bearish": "bearish"},
     "ko": {"bullish": "상승 우세", "bearish": "하락 우세"},
 }
 
 _PROMPT_STRENGTH_LABELS: Dict[str, Dict[str, str]] = {
     "zh": {"strong": "强", "medium": "中"},
     "en": {"strong": "strong", "medium": "medium"},
+    "id": {"strong": "kuat", "medium": "sedang"},
     "ko": {"strong": "강함", "medium": "보통"},
 }
 
 _PROMPT_HEADINGS: Dict[str, str] = {
     "zh": "#### 近期已确认 K 线形态",
     "en": "#### Recently confirmed candlestick patterns",
+    "id": "#### Pola candlestick yang baru terkonfirmasi",
     "ko": "#### 최근 확정된 캔들 패턴",
 }
 
 _PROMPT_FOOTERS: Dict[str, str] = {
     "zh": "仅作为辅助技术证据。请结合趋势、量能和风险综合判断，不得仅凭形态给出买卖建议。",
     "en": "Use as supplementary technical evidence alongside trend, volume, and risk. Do not derive a trading recommendation from a pattern alone.",
+    "id": "Gunakan sebagai bukti teknikal tambahan bersama tren, volume, dan risiko. Jangan mengambil keputusan hanya dari satu pola.",
     "ko": "보조 기술적 근거로만 활용하고 추세, 거래량, 위험을 함께 고려하세요. 패턴만으로 매매를 권고하지 마세요.",
 }
 

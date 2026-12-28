@@ -1,5 +1,6 @@
 import type { UiLanguage } from '../i18n/uiText';
 import { resolveActiveUiLanguage } from './format';
+import { enText } from '../i18n/indonesian';
 
 interface ValidationResult {
   valid: boolean;
@@ -41,12 +42,13 @@ export const looksLikeStockCode = (value: string): boolean => {
  */
 export const validateStockCode = (value: string, language?: UiLanguage): ValidationResult => {
   const normalized = value.trim().toUpperCase();
-  const isEnglish = resolveActiveUiLanguage(language) === 'en';
+  const uiLanguage = resolveActiveUiLanguage(language);
+  const isEnglish = uiLanguage !== 'zh';
 
   if (!normalized) {
     return {
       valid: false,
-      message: isEnglish ? 'Please enter a stock code' : '请输入股票代码',
+      message: isEnglish ? enText(uiLanguage, 'Please enter a stock code') : '请输入股票代码',
       normalized,
     };
   }
@@ -55,7 +57,7 @@ export const validateStockCode = (value: string, language?: UiLanguage): Validat
 
   return {
     valid,
-    message: valid ? undefined : (isEnglish ? 'Invalid stock code format' : '股票代码格式不正确'),
+    message: valid ? undefined : (isEnglish ? enText(uiLanguage, 'Invalid stock code format') : '股票代码格式不正确'),
     normalized,
   };
 };

@@ -6,6 +6,7 @@ import type { UiLanguage } from '../../i18n/uiText';
 import type { AlertTriggerItem } from '../../types/alerts';
 import { formatDateTime } from '../../utils/format';
 import { getMarketPhaseSummaryLabel } from '../../utils/marketPhase';
+import { withIndonesian } from '../../i18n/indonesian';
 
 const TEXT: Record<UiLanguage, {
   title: string;
@@ -26,7 +27,7 @@ const TEXT: Record<UiLanguage, {
     reason: string;
   };
   statusLabels: Record<string, string>;
-}> = {
+}> = withIndonesian({
   zh: {
     title: '触发历史',
     subtitle: '评估记录',
@@ -77,7 +78,7 @@ const TEXT: Record<UiLanguage, {
       failed: 'Failed',
     },
   },
-};
+});
 
 function statusVariant(status: string): 'success' | 'warning' | 'danger' | 'default' {
   if (status === 'triggered') return 'success';
@@ -103,7 +104,7 @@ function renderPhaseQuality(trigger: AlertTriggerItem, language: UiLanguage): Re
     <div className="space-y-1">
       {phase ? (
         <Badge variant="default">
-          {phase.replace(/^市场阶段[:：]\s*/, '').replace(/^Market phase:\s*/i, '')}
+          {phase.replace(/^市场阶段[:：]\s*/, '').replace(/^(?:Market phase|Fase pasar):\s*/i, '')}
         </Badge>
       ) : null}
       {quality ? <div className="text-xs text-secondary-text">{text.qualityPrefix}{quality}</div> : null}

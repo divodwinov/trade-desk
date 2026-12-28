@@ -1,5 +1,6 @@
 import type { UiLanguage } from '../i18n/uiText';
 import { getUiLanguageStorage, normalizeUiLanguage, UI_LANGUAGE_STORAGE_KEY } from './uiLanguage';
+import { uiLocale, withIndonesian } from '../i18n/indonesian';
 
 const mountedTabUiLanguages = new Map<symbol, UiLanguage>();
 
@@ -31,6 +32,9 @@ export function resolveActiveUiLanguage(language?: UiLanguage): UiLanguage {
     if (docLang.startsWith('zh')) {
       return 'zh';
     }
+    if (docLang === 'id' || docLang.startsWith('id-')) {
+      return 'id';
+    }
   }
   const storage = getUiLanguageStorage();
   if (storage) {
@@ -51,7 +55,7 @@ export const formatDateTime = (value?: string | null, language?: UiLanguage): st
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  const locale = resolveActiveUiLanguage(language) === 'en' ? 'en-US' : 'zh-CN';
+  const locale = uiLocale(resolveActiveUiLanguage(language));
   return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -66,7 +70,7 @@ export const formatShortDateTime = (value?: string | null, language?: UiLanguage
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  const locale = resolveActiveUiLanguage(language) === 'en' ? 'en-US' : 'zh-CN';
+  const locale = uiLocale(resolveActiveUiLanguage(language));
   return new Intl.DateTimeFormat(locale, {
     month: '2-digit',
     day: '2-digit',
@@ -80,7 +84,7 @@ export const formatDate = (value?: string, language?: UiLanguage): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  const locale = resolveActiveUiLanguage(language) === 'en' ? 'en-US' : 'zh-CN';
+  const locale = uiLocale(resolveActiveUiLanguage(language));
   return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -132,7 +136,7 @@ export const getTodayInShanghai = (): string => formatDateInShanghai(new Date())
 export const getRecentStartDate = (days: number): string =>
   shiftDateKey(getTodayInShanghai(), -days);
 
-const REPORT_TYPE_LABELS: Record<UiLanguage, Record<string, string>> = {
+const REPORT_TYPE_LABELS: Record<UiLanguage, Record<string, string>> = withIndonesian({
   zh: {
     simple: '普通',
     detailed: '标准',
@@ -147,7 +151,7 @@ const REPORT_TYPE_LABELS: Record<UiLanguage, Record<string, string>> = {
     brief: 'Brief',
     market_review: 'Market Review',
   },
-};
+});
 
 export const formatReportType = (value?: string, language?: UiLanguage): string => {
   if (!value) return '—';

@@ -1,4 +1,5 @@
 import type { UiLanguage } from '../../i18n/uiText';
+import { enText } from '../../i18n/indonesian';
 
 export type ChannelProtocol = 'openai' | 'deepseek' | 'gemini' | 'anthropic' | 'vertex_ai' | 'ollama';
 export type LLMProviderCapability =
@@ -409,8 +410,10 @@ export function getProviderCapabilityMeta(
   capability: LLMProviderCapability,
   language: UiLanguage,
 ): { label: string; hint: string } {
-  if (language === 'en') {
-    return EN_CAPABILITY_LABELS[capability] ?? LLM_PROVIDER_CAPABILITY_LABELS[capability];
+  if (language !== 'zh') {
+    const meta = EN_CAPABILITY_LABELS[capability];
+    if (meta) return { label: enText(language, meta.label), hint: enText(language, meta.hint) };
+    return LLM_PROVIDER_CAPABILITY_LABELS[capability];
   }
   return LLM_PROVIDER_CAPABILITY_LABELS[capability];
 }
@@ -419,8 +422,8 @@ export function getProviderTemplateLabel(
   template: LLMProviderTemplate,
   language: UiLanguage,
 ): string {
-  if (language === 'en') {
-    return EN_TEMPLATE_LABELS[template.channelId] ?? template.label;
+  if (language !== 'zh') {
+    return enText(language, EN_TEMPLATE_LABELS[template.channelId] ?? template.label);
   }
   return template.label;
 }
@@ -432,8 +435,8 @@ export function getProviderTemplateConfigHint(
   if (!template.configHint) {
     return undefined;
   }
-  if (language === 'en') {
-    return EN_TEMPLATE_CONFIG_HINTS[template.channelId] ?? template.configHint;
+  if (language !== 'zh') {
+    return enText(language, EN_TEMPLATE_CONFIG_HINTS[template.channelId] ?? template.configHint);
   }
   return template.configHint;
 }
@@ -445,10 +448,10 @@ export function getProviderTemplateRegistration(
   if (!template.registration) {
     return undefined;
   }
-  if (language === 'en') {
+  if (language !== 'zh') {
     return {
       ...template.registration,
-      label: EN_TEMPLATE_REGISTRATION_LABELS[template.channelId] ?? template.registration.label,
+      label: enText(language, EN_TEMPLATE_REGISTRATION_LABELS[template.channelId] ?? template.registration.label),
     };
   }
   return template.registration;
@@ -458,10 +461,10 @@ export function getProviderTemplateOfficialSources(
   template: LLMProviderTemplate,
   language: UiLanguage,
 ): Array<{ label: string; url: string }> {
-  if (language === 'en') {
+  if (language !== 'zh') {
     return template.officialSources.map((source) => ({
       ...source,
-      label: EN_OFFICIAL_SOURCE_LABELS[source.label] ?? source.label,
+      label: enText(language, EN_OFFICIAL_SOURCE_LABELS[source.label] ?? source.label),
     }));
   }
   return template.officialSources;

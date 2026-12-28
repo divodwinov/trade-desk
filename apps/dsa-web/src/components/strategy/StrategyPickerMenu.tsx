@@ -8,6 +8,7 @@ import {
   getStrategyCategory,
   type StrategyCategoryId,
 } from '../../locales/strategyText';
+import { enText, withIndonesian } from '../../i18n/indonesian';
 
 export interface StrategyOptionItem {
   id: string;
@@ -38,7 +39,7 @@ const PICKER_UI_TEXT: Record<
     emptyTitle: string;
     resetFilters: string;
   }
-> = {
+> = withIndonesian({
   zh: {
     searchPlaceholder: '搜索策略或因子（如 VCP、布林带、海龟）',
     searchAriaLabel: '搜索分析策略',
@@ -53,7 +54,7 @@ const PICKER_UI_TEXT: Record<
     emptyTitle: 'No matching strategies found',
     resetFilters: 'Reset filters',
   },
-};
+});
 
 /**
  * Categorized, searchable strategy dropdown panel ready for Home/Chat strategy pickers.
@@ -294,7 +295,7 @@ export const StrategyPickerMenu: React.FC<StrategyPickerMenuProps> = ({
         ) : null}
       </div>
 
-      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label={language === 'en' ? 'Strategy categories' : '策略分类'}>
+      <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label={language !== 'zh' ? enText(language, 'Strategy categories') : '策略分类'}>
         {BUILTIN_STRATEGY_CATEGORIES.map((categoryId) => {
           const isActive = activeCategory === categoryId;
           const label = STRATEGY_CATEGORY_LABELS[categoryId][language];

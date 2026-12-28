@@ -131,13 +131,41 @@ describe('UiLanguageContext', () => {
     );
 
     const toggle = screen.getByRole('button', { name: '切换界面语言' });
-    expect(screen.getByText('界面语言')).toBeInTheDocument();
+    expect(screen.getByText('中文')).toBeInTheDocument();
 
     fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }));
 
     expect(localStorage.getItem(UI_LANGUAGE_STORAGE_KEY)).toBe('en');
     expect(screen.getByRole('button', { name: 'Switch UI language' })).toBeInTheDocument();
     expect(screen.getByText('English')).toBeInTheDocument();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('offers Indonesian and marks the document with its language', () => {
+    localStorage.setItem(UI_LANGUAGE_STORAGE_KEY, 'en');
+
+    render(
+      <UiLanguageProvider>
+        <UiLanguageToggle />
+      </UiLanguageProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch UI language' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Bahasa Indonesia' }));
+
+    expect(localStorage.getItem(UI_LANGUAGE_STORAGE_KEY)).toBe('id');
+    expect(document.documentElement.lang).toBe('id');
+    expect(screen.getByRole('button', { name: 'Ganti bahasa tampilan' })).toBeInTheDocument();
+  });
+
+  it('picks Indonesian from the browser language, including the legacy `in` code', () => {
+    for (const language of ['id-ID', 'id', 'in-ID']) {
+      expect(resolveInitialUiLanguage({
+        storage: createStorage(null),
+        navigatorLike: { language, languages: [language] },
+      })).toBe('id');
+    }
   });
 
   it('restores documentElement.lang when unmounting UiLanguageProvider', () => {

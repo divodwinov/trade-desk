@@ -2,6 +2,7 @@ import type { UiLanguage } from '../i18n/uiText';
 import { type LocalizableSkill, resolveMessageSkillLabels } from '../locales/strategyText';
 import type { Message } from '../stores/agentChatStore';
 import { getRuntimeInitialLanguage } from './uiLanguage';
+import { enText, withIndonesian } from '../i18n/indonesian';
 
 export const MAX_CHAT_NOTIFICATION_CHARS = 50_000;
 
@@ -18,7 +19,7 @@ const CHAT_EXPORT_TEXT: Record<UiLanguage, {
   userHeading: string;
   assistantHeading: string;
   filenamePrefix: string;
-}> = {
+}> = withIndonesian({
   zh: {
     locale: 'zh-CN',
     title: '# 问股会话',
@@ -35,7 +36,7 @@ const CHAT_EXPORT_TEXT: Record<UiLanguage, {
     assistantHeading: '## AI',
     filenamePrefix: 'ask-ai-session',
   },
-};
+});
 
 function formatCompactTimestamp(now: Date): string {
   const pad = (value: number) => value.toString().padStart(2, '0');
@@ -55,8 +56,8 @@ export function formatSessionAsMarkdown(
   const compact = Boolean(options?.compact);
   const omitSkillLabels = Boolean(options?.omitSkillLabels);
   const now = new Date();
-  const headerTitle = compact && resolvedLanguage === 'en' ? '# Chat' : text.title;
-  const headerMeta = compact && resolvedLanguage === 'en'
+  const headerTitle = compact && resolvedLanguage !== 'zh' ? enText(resolvedLanguage, '# Chat') : text.title;
+  const headerMeta = compact && resolvedLanguage !== 'zh'
     ? formatCompactTimestamp(now)
     : `${text.generatedAt}: ${now.toLocaleString(text.locale, {
         year: 'numeric',
@@ -65,7 +66,7 @@ export function formatSessionAsMarkdown(
         hour: '2-digit',
         minute: '2-digit',
       })}`;
-  const userHeading = compact && resolvedLanguage === 'en' ? '## Q' : text.userHeading;
+  const userHeading = compact && resolvedLanguage !== 'zh' ? '## Q' : text.userHeading;
 
   const lines: string[] = [
     headerTitle,
@@ -80,7 +81,7 @@ export function formatSessionAsMarkdown(
       ? []
       : resolveMessageSkillLabels(msg, resolvedLanguage, options?.skills);
     if (msg.role === 'assistant' && localizedSkills.length > 0) {
-      const delimiter = compact ? ',' : resolvedLanguage === 'en' ? ', ' : '、';
+      const delimiter = compact ? ',' : resolvedLanguage !== 'zh' ? ', ' : '、';
       lines.push(`${heading} (${localizedSkills.join(delimiter)})`);
     } else {
       lines.push(heading);
@@ -105,14 +106,14 @@ export function formatSessionForNotification(
 ): string {
   const resolvedLanguage = language ?? getRuntimeInitialLanguage();
   const full = formatSessionAsMarkdown(messages, resolvedLanguage, { skills });
-  if (full.length <= MAX_CHAT_NOTIFICATION_CHARS || resolvedLanguage !== 'en') {
+  if (full.length <= MAX_CHAT_NOTIFICATION_CHARS || resolvedLanguage === 'zh') {
     return full;
   }
-  const compact = formatSessionAsMarkdown(messages, 'en', { skills, compact: true });
+  const compact = formatSessionAsMarkdown(messages, resolvedLanguage, { skills, compact: true });
   if (compact.length <= MAX_CHAT_NOTIFICATION_CHARS) {
     return compact;
   }
-  return formatSessionAsMarkdown(messages, 'en', {
+  return formatSessionAsMarkdown(messages, resolvedLanguage, {
     skills,
     compact: true,
     omitSkillLabels: true,

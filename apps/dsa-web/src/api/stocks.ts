@@ -1,6 +1,7 @@
 import apiClient from './index';
 import { toCamelCase } from './utils';
 import { resolveActiveUiLanguage } from '../utils/format';
+import { enText } from '../i18n/indonesian';
 
 export type ExtractItem = {
   code?: string | null;
@@ -72,8 +73,8 @@ export const stocksApi = {
       return { codes: data.codes ?? [], items: data.items };
     }
     throw new Error(
-      resolveActiveUiLanguage() === 'en'
-        ? 'Please provide a file or paste text'
+      resolveActiveUiLanguage() !== 'zh'
+        ? enText(resolveActiveUiLanguage(), 'Please provide a file or paste text')
         : '请提供文件或粘贴文本',
     );
   },

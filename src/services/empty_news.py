@@ -42,9 +42,19 @@ _KO_ZERO_RESULTS = (
     "아래 결론에는 뉴스 근거를 반영하지 않았습니다."
 )
 
+_ID_NOT_CONFIGURED = (
+    "⚠️ Sumber pencarian berita belum diatur; "
+    "analisis ini tidak memakai bukti dari berita."
+)
+_ID_ZERO_RESULTS = (
+    "⚠️ Tidak ada data berita yang bisa diambil kali ini; "
+    "kesimpulan di bawah tidak memakai bukti dari berita."
+)
+
 _DISCLOSURES = {
     "zh": (_ZH_NOT_CONFIGURED, _ZH_ZERO_RESULTS),
     "en": (_EN_NOT_CONFIGURED, _EN_ZERO_RESULTS),
+    "id": (_ID_NOT_CONFIGURED, _ID_ZERO_RESULTS),
     "ko": (_KO_NOT_CONFIGURED, _KO_ZERO_RESULTS),
 }
 

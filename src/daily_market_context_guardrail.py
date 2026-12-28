@@ -21,6 +21,7 @@ _CONSERVATIVE_TAGS = {"high_risk", "market_cooling", "conservative", "low_positi
 _CONSERVATIVE_TEXT_MARKERS_ZH = ("退潮", "观望", "高风险", "谨慎", "保守", "仓位上限", "仓位不超过", "轻仓")
 _CONSERVATIVE_TEXT_MARKERS_EN = ("high risk", "risk-off", "risk off", "watch", "cautious", "conservative", "position cap", "position limit")
 _CONSERVATIVE_TEXT_MARKERS_KO = ("고위험", "관망", "위험", "신중", "보수", "비중 상한", "비중 축소", "경량")
+_CONSERVATIVE_TEXT_MARKERS_ID = ("risiko tinggi", "berisiko tinggi", "waspada", "hati-hati", "konservatif", "defensif", "batas posisi", "posisi kecil")
 _AGGRESSIVE_BUY_MARKERS_ZH = (
     "立即买入",
     "马上买入",
@@ -44,9 +45,23 @@ _AGGRESSIVE_BUY_MARKERS_KO = (
     "추격 매수",
     "비중 확대",
 )
+_AGGRESSIVE_BUY_MARKERS_ID = (
+    "beli sekarang",
+    "segera beli",
+    "langsung beli",
+    "sangat beli",
+    "beli agresif",
+    "beli bertahap",
+    "disarankan beli",
+    "mengejar",
+    "tambah posisi",
+)
 _NEGATION_HINTS_ZH = ("暂不", "不建议", "不应", "不宜", "不能", "无法", "不允许", "禁止", "避免", "不要", "别", "先不")
 _NEGATION_HINTS_EN = ("not", "do not", "don't", "don’t", "no", "never", "avoid", "avoids", "avoided", "avoiding")
 _NEGATION_HINTS_KO = ("권하지 않", "하지 않", "하지 마", "불가", "금지", "피하", "보류", "않", "말")
+_NEGATION_HINTS_ID = ("tidak", "jangan", "belum", "bukan", "tanpa", "hindari", "dilarang", "tunda", "tak")
+# Languages written with spaces: match whole words and look further back than for CJK text.
+_WORD_LANGUAGES = {"en", "id"}
 _CLAUSE_SEPARATOR_RE = re.compile(r"[\r\n，,。；;:：？?!！）（()]|(?:(?<!\d)\.|(?<=\d)\.(?!\d))")
 _ENGLISH_NON_NEGATION_NOT_RE = re.compile(
     r"(?<![a-z0-9_])not(?!\s+(?:only|just|merely|simply)(?![a-z0-9_]))(?![a-z0-9_])"
@@ -65,6 +80,8 @@ def _negation_hints_for(language: str) -> tuple[str, ...]:
         return _NEGATION_HINTS_EN
     if language == "ko":
         return _NEGATION_HINTS_KO
+    if language == "id":
+        return _NEGATION_HINTS_ID
     return _NEGATION_HINTS_ZH
 
 
@@ -176,6 +193,11 @@ def _softened_position_advice(language: str) -> dict[str, str]:
             "no_position": "Do not open a new position until market risk eases or confirmation appears.",
             "has_position": "Hold only a small position; do not increase exposure, and reduce if risk controls break.",
         }
+    if language == "id":
+        return {
+            "no_position": "Jangan buka posisi baru sampai risiko pasar mereda atau ada konfirmasi.",
+            "has_position": "Tahan posisi kecil saja; jangan menambah, dan kurangi jika batas risiko jebol.",
+        }
     if language == "ko":
         return {
             "no_position": "시장 위험이 완화되거나 확인 신호가 나오기 전까지 신규 진입하지 마세요.",
@@ -194,6 +216,12 @@ def _softened_position_strategy(language: str) -> dict[str, str]:
             "suggested_position": "Small/defensive position",
             "entry_plan": position_advice["no_position"],
             "risk_control": "Do not increase exposure before market risk eases; control drawdown strictly.",
+        }
+    if language == "id":
+        return {
+            "suggested_position": "Posisi kecil/defensif",
+            "entry_plan": position_advice["no_position"],
+            "risk_control": "Jangan menambah posisi sebelum risiko pasar mereda; batasi penurunan dengan ketat.",
         }
     if language == "ko":
         return {
@@ -214,6 +242,8 @@ def _append_softening_limitation(phase_decision: dict[str, Any], *, language: st
         limitations = []
     if language == "en":
         limitation = "Daily market context is conservative/high risk; aggressive buy advice was softened."
+    elif language == "id":
+        limitation = "Kondisi pasar harian konservatif/berisiko tinggi; saran beli agresif sudah dilunakkan."
     elif language == "ko":
         limitation = "대시장 환경이 보수적/고위험이라 공격적 매수 권고를 완화했습니다."
     else:
@@ -225,11 +255,13 @@ def _append_softening_limitation(phase_decision: dict[str, Any], *, language: st
     reason = str(phase_decision.get("confidence_reason") or "").strip()
     if language == "en":
         reason_note = "Market context requires conservative sizing."
+    elif language == "id":
+        reason_note = "Kondisi pasar menuntut ukuran posisi yang konservatif."
     elif language == "ko":
         reason_note = "시장 환경상 보수적인 비중 관리가 필요합니다."
     else:
         reason_note = "大盘环境要求降低进攻性并控制仓位。"
-    separator = "; " if language == "en" else "；"
+    separator = "; " if language in _WORD_LANGUAGES else "；"
     phase_decision["confidence_reason"] = (
         f"{reason}{separator}{reason_note}" if reason else reason_note
     )
@@ -249,6 +281,7 @@ def _is_conservative_context(context: Any) -> bool:
         any(marker in summary for marker in _CONSERVATIVE_TEXT_MARKERS_ZH)
         or any(marker in summary for marker in _CONSERVATIVE_TEXT_MARKERS_KO)
         or any(marker in lowered for marker in _CONSERVATIVE_TEXT_MARKERS_EN)
+        or any(marker in lowered for marker in _CONSERVATIVE_TEXT_MARKERS_ID)
     )
 
 
@@ -306,13 +339,13 @@ def _has_aggressive_buy_signal(result: Any, *, language: str) -> bool:
         if _contains_any(advice, markers, language=language):
             return True
         if _contains_any(advice, markers, language=language, require_negation=True):
-            if language == "en":
+            if language in _WORD_LANGUAGES:
                 return _resolves_to_bullish_public_action(result, advice)
             return False
         return True
     if _contains_any(advice, markers, language=language):
         return True
-    if language == "en" and _contains_any(advice, markers, language=language, require_negation=True):
+    if language in _WORD_LANGUAGES and _contains_any(advice, markers, language=language, require_negation=True):
         return _resolves_to_bullish_public_action(result, advice)
     return False
 
@@ -322,6 +355,8 @@ def _buy_markers(language: str) -> tuple[str, ...]:
         return _AGGRESSIVE_BUY_MARKERS_EN
     if language == "ko":
         return _AGGRESSIVE_BUY_MARKERS_KO
+    if language == "id":
+        return _AGGRESSIVE_BUY_MARKERS_ID
     return _AGGRESSIVE_BUY_MARKERS_ZH
 
 
@@ -334,7 +369,7 @@ def _contains_any(
 ) -> bool:
     lowered = text.lower()
     negation_hints = _negation_hints_for(language)
-    lookback = _NEGATION_LOOKBACK_EN if language == "en" else _NEGATION_LOOKBACK
+    lookback = _NEGATION_LOOKBACK_EN if language in _WORD_LANGUAGES else _NEGATION_LOOKBACK
     for marker in markers:
         marker_lower = marker.lower()
         marker_pos = 0
@@ -343,7 +378,7 @@ def _contains_any(
             if marker_pos == -1:
                 break
             start = max(0, marker_pos - lookback)
-            if language == "en" and start > 0 and lowered[start - 1].isalnum():
+            if language in _WORD_LANGUAGES and start > 0 and lowered[start - 1].isalnum():
                 while start < marker_pos and lowered[start].isalnum():
                     start += 1
             context = lowered[start:marker_pos]
@@ -371,7 +406,7 @@ def _contains_negation_near_marker(
         sep_match = match
     if sep_match is not None:
         tail = context[sep_match.end() :]
-    if language == "en":
+    if language in _WORD_LANGUAGES:
         for raw_hint in negation_hints:
             hint = raw_hint.strip()
             if not hint:

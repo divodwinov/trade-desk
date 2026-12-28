@@ -1,4 +1,5 @@
 import { formatUiText, type UiLanguage, type UiTextParams } from '../i18n/uiText';
+import { withIndonesian } from '../i18n/indonesian';
 
 const zh = {
   marketA: "A 股",
@@ -533,7 +534,7 @@ const en: Record<keyof typeof zh, string> = {
 };
 
 export type ScreeningTextKey = keyof typeof zh;
-export const SCREENING_TEXT = { zh, en };
+export const SCREENING_TEXT = withIndonesian({ zh, en });
 
 export const screeningText = (language: UiLanguage, key: ScreeningTextKey, params?: UiTextParams): string =>
   formatUiText(SCREENING_TEXT[language][key], params);

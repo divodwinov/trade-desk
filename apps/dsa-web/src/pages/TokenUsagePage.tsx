@@ -6,6 +6,7 @@ import { ApiErrorAlert, AppPage, Card, EmptyState, PageHeader, StatCard } from '
 import { useUiLanguage } from '../contexts/UiLanguageContext';
 import type { UiLanguage, UiTextKey, UiTextParams } from '../i18n/uiText';
 import { cn } from '../utils/cn';
+import { uiLocale, uiNumberLocale } from '../i18n/indonesian';
 
 type Translate = (key: UiTextKey, params?: UiTextParams) => string;
 
@@ -26,12 +27,8 @@ const CALL_TYPE_LABEL_KEYS: Record<string, UiTextKey> = {
   vision: 'usage.callType.vision',
 };
 
-function getLocale(language: UiLanguage): string {
-  return language === 'en' ? 'en-US' : 'zh-CN';
-}
-
 function formatNumber(value: number | null | undefined, language: UiLanguage): string {
-  return new Intl.NumberFormat(getLocale(language)).format(value ?? 0);
+  return new Intl.NumberFormat(uiNumberLocale(language)).format(value ?? 0);
 }
 
 function formatDateTime(value: string, language: UiLanguage): string {
@@ -42,7 +39,7 @@ function formatDateTime(value: string, language: UiLanguage): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat(getLocale(language), {
+  return new Intl.DateTimeFormat(uiLocale(language), {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',

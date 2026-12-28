@@ -8,6 +8,7 @@ import type { UiLanguage } from '../../i18n/uiText';
 import type { StockSuggestion } from '../../types/stockIndex';
 import { Badge } from '../common';
 import { cn } from '../../utils/cn';
+import { withIndonesian } from '../../i18n/indonesian';
 
 export interface SuggestionsListProps {
   /** Suggestion list */
@@ -81,16 +82,16 @@ export function SuggestionsList({
 }
 
 const MARKET_BADGE_CONFIG = {
-  CN: { labels: { zh: 'A股', en: 'CN' }, className: 'border-danger/25 bg-danger/10 text-danger' },
-  HK: { labels: { zh: '港股', en: 'HK' }, className: 'border-success/25 bg-success/10 text-success' },
-  US: { labels: { zh: '美股', en: 'US' }, className: 'border-cyan/25 bg-cyan/10 text-cyan' },
-  JP: { labels: { zh: '日股', en: 'JP' }, className: 'border-indigo-500/25 bg-indigo-500/10 text-indigo-500' },
-  KR: { labels: { zh: '韩股', en: 'KR' }, className: 'border-rose-500/25 bg-rose-500/10 text-rose-500' },
-  ID: { labels: { zh: '印尼', en: 'IDX' }, className: 'border-teal-500/25 bg-teal-500/10 text-teal-500' },
-  CRYPTO: { labels: { zh: '加密', en: 'Crypto' }, className: 'border-amber-500/25 bg-amber-500/10 text-amber-500' },
-  INDEX: { labels: { zh: '指数', en: 'Index' }, className: 'border-purple/25 bg-purple/10 text-purple' },
-  ETF: { labels: { zh: 'ETF', en: 'ETF' }, className: 'border-warning/25 bg-warning/10 text-warning' },
-  BSE: { labels: { zh: '北交所', en: 'BSE' }, className: 'border-orange-500/25 bg-orange-500/10 text-orange-500' },
+  CN: { labels: withIndonesian({ zh: 'A股', en: 'CN' }), className: 'border-danger/25 bg-danger/10 text-danger' },
+  HK: { labels: withIndonesian({ zh: '港股', en: 'HK' }), className: 'border-success/25 bg-success/10 text-success' },
+  US: { labels: withIndonesian({ zh: '美股', en: 'US' }), className: 'border-cyan/25 bg-cyan/10 text-cyan' },
+  JP: { labels: withIndonesian({ zh: '日股', en: 'JP' }), className: 'border-indigo-500/25 bg-indigo-500/10 text-indigo-500' },
+  KR: { labels: withIndonesian({ zh: '韩股', en: 'KR' }), className: 'border-rose-500/25 bg-rose-500/10 text-rose-500' },
+  ID: { labels: withIndonesian({ zh: '印尼', en: 'IDX' }), className: 'border-teal-500/25 bg-teal-500/10 text-teal-500' },
+  CRYPTO: { labels: withIndonesian({ zh: '加密', en: 'Crypto' }), className: 'border-amber-500/25 bg-amber-500/10 text-amber-500' },
+  INDEX: { labels: withIndonesian({ zh: '指数', en: 'Index' }), className: 'border-purple/25 bg-purple/10 text-purple' },
+  ETF: { labels: withIndonesian({ zh: 'ETF', en: 'ETF' }), className: 'border-warning/25 bg-warning/10 text-warning' },
+  BSE: { labels: withIndonesian({ zh: '北交所', en: 'BSE' }), className: 'border-orange-500/25 bg-orange-500/10 text-orange-500' },
 } as const;
 
 function MarketBadge({ market, language }: { market: string; language: UiLanguage }) {
@@ -110,10 +111,10 @@ function MarketBadge({ market, language }: { market: string; language: UiLanguag
 }
 
 const MATCH_TYPE_BADGE_CONFIG = {
-  exact: { labels: { zh: '精确', en: 'Exact' }, className: 'border-cyan/25 bg-cyan/10 text-cyan' },
-  prefix: { labels: { zh: '前缀', en: 'Prefix' }, className: 'border-purple/25 bg-purple/10 text-purple' },
-  contains: { labels: { zh: '包含', en: 'Contains' }, className: 'border-warning/25 bg-warning/10 text-warning' },
-  fuzzy: { labels: { zh: '模糊', en: 'Fuzzy' }, className: 'border-border/55 bg-elevated/75 text-muted-text' },
+  exact: { labels: withIndonesian({ zh: '精确', en: 'Exact' }), className: 'border-cyan/25 bg-cyan/10 text-cyan' },
+  prefix: { labels: withIndonesian({ zh: '前缀', en: 'Prefix' }), className: 'border-purple/25 bg-purple/10 text-purple' },
+  contains: { labels: withIndonesian({ zh: '包含', en: 'Contains' }), className: 'border-warning/25 bg-warning/10 text-warning' },
+  fuzzy: { labels: withIndonesian({ zh: '模糊', en: 'Fuzzy' }), className: 'border-border/55 bg-elevated/75 text-muted-text' },
 } as const;
 
 function MatchTypeBadge({ matchType, language }: { matchType: string; language: UiLanguage }) {

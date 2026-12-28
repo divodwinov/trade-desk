@@ -52,6 +52,8 @@ Requirements:
 """
             if report_language == "en":
                 return prompt + "\nAlways answer in English.\n"
+            if report_language == "id":
+                return prompt + "\nAlways answer in Indonesian (Bahasa Indonesia).\n"
             if report_language == "ko":
                 return prompt + "\n항상 한국어로 답변하세요.\n"
             return prompt + "\n默认使用中文回答。\n"
@@ -63,7 +65,7 @@ Requirements:
         conf_cap_label = (
             "High"
             if report_language == "en"
-            else ("High/높음" if report_language == "ko" else "High/高")
+            else {"ko": "High/높음", "id": "High/Tinggi"}.get(report_language, "High/高")
         )
         prompt = f"""\
 You are a **Decision Synthesis Agent** that produces the final investment \
@@ -146,6 +148,14 @@ should sum to 100; all-zero means no effective signal and must not be faked.
 - `decision_type` must remain `buy|hold|sell`.
 - Write all human-readable JSON values in English.
 """
+        if report_language == "id":
+            return prompt + """
+
+## Output Language
+- Keep every JSON key unchanged.
+- `decision_type` must remain `buy|hold|sell`.
+- Write all human-readable JSON values in Indonesian (Bahasa Indonesia).
+"""
         if report_language == "ko":
             return prompt + """
 
@@ -211,7 +221,7 @@ should sum to 100; all-zero means no effective signal and must not be faked.
                 reason = str(item.get("reason") or "unrecognized_signal")
                 reason_counts[reason] = reason_counts.get(reason, 0) + 1
             parts.append("## Invalid Skill Opinions (Diagnostics only — not in evidence chain)")
-            if report_language == "en":
+            if report_language in ("en", "id"):
                 reason_labels = {
                     "skill_timeout": "timed out",
                     "skill_error": "execution error or no structured opinion",

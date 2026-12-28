@@ -34,7 +34,7 @@ import {
 } from '../components/settings';
 import { formatWebBuildTime, WEB_BUILD_INFO } from '../utils/constants';
 import { parseStockListValue } from '../utils/stockList';
-import { getCategoryDescription, getCategoryTitle, getFieldDescriptionZh, getFieldTitleZh, localizeSetupStatus } from '../utils/systemConfigI18n';
+import { getCategoryDescription, getCategoryTitle, getFieldDescriptionZh, getFieldTitleFallback, getFieldTitleZh, localizeSetupStatus } from '../utils/systemConfigI18n';
 import { getSettingsHelpContent } from '../locales/settingsHelp';
 import type {
   ConfigValidationIssue,
@@ -46,6 +46,7 @@ import type {
   SystemConfigUpdateItem,
 } from '../types/systemConfig';
 import type { UiLanguage, UiTextKey } from '../i18n/uiText';
+import { uiLocale } from '../i18n/indonesian';
 
 const LLM_CHANNEL_EDITOR_RUNTIME_KEYS = new Set([
   'LITELLM_MODEL',
@@ -498,7 +499,7 @@ function formatSchedulerTimestamp(value: string | null | undefined, language: Ui
     return value;
   }
 
-  return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'zh-CN', {
+  return new Intl.DateTimeFormat(uiLocale(language), {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -1121,9 +1122,9 @@ const SettingsPage: React.FC = () => {
         const localizationKey = item.schema?.key ?? item.key;
         const localizedTitle = uiLanguage === 'zh'
           ? getFieldTitleZh(localizationKey, getFieldTitleZh(item.key, item.schema?.title ?? item.key))
-          : (item.schema?.title ?? item.key);
+          : getFieldTitleFallback(uiLanguage, localizationKey, item.schema?.title ?? item.key);
         const helpContent = getSettingsHelpContent(item.schema?.helpKey, item.schema?.description, uiLanguage);
-        const localizedDescription = uiLanguage === 'en'
+        const localizedDescription = uiLanguage !== 'zh'
           ? helpContent?.summary ?? item.schema?.description ?? ''
           : getFieldDescriptionZh(localizationKey, getFieldDescriptionZh(item.key, item.schema?.description));
         const haystack = [
@@ -1421,7 +1422,7 @@ const SettingsPage: React.FC = () => {
   const shouldGuardActiveConfigPanel = activeCategory === 'notification' || activeCategory === 'agent';
   const activeConfigPanelErrorTitle = activeCategory === 'agent' ? t('settings.agentSettings') : t('settings.notificationSettings');
   const settingsPanelDiagnosticHint = isDesktopRuntime
-    ? uiLanguage === 'en'
+    ? uiLanguage !== 'zh'
       ? <>Check and provide the desktop log <code>desktop.log</code>, plus the release version, Windows version, and trigger path.</>
       : <>请查看并提供桌面端日志 <code>desktop.log</code>，同时补充 release 版本、Windows 版本和触发入口。</>
     : t('settings.diagnosticHintWeb');
@@ -1712,7 +1713,7 @@ const SettingsPage: React.FC = () => {
                 onSelectCategory={setActiveCategory}
                 onEditStockList={handleEditSetupStockList}
                 onRunSmoke={handleRunSetupSmoke}
-                listSeparator={uiLanguage === 'en' ? ', ' : '、'}
+                listSeparator={uiLanguage !== 'zh' ? ', ' : '、'}
                 t={t}
               />
             ) : null}
